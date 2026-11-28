@@ -245,6 +245,16 @@ async function loadMap(mi){
   const minIsle=Math.round(MIN_ISLE*Math.sqrt(total/REF_LAND));
   for (let c=0;c<N;c++) if (land[c] && size[comp[c]]<minIsle){ land[c]=0; water[c]=1; terr[c]=0; base[c]=rgb(126,170,203); total--; }
   for (let c=0;c<N;c++) if (water[c] && base[c]===rgb(126,170,203)){ let near=false; for (let j=0;j<4;j++){ const d=nbr(M,c,j); if (d>=0 && land[d]) near=true; } if (!near) base[c]=rgb(68,130,178); }
+  // Open water, for ports: water more than 2 tiles (4 on the country maps) from any land or impassable ground, and
+  // the water within 4 (8) tiles of that. Rivers and small lakes are narrower, so a port cannot go on them. The map
+  // file's own distance from land counts only passable land, so rivers through the impassable ground beside a
+  // country would pass as sea; it is measured afresh here.
+  const ld=new Uint8Array(N), sea=new Uint8Array(N), q=new Int32Array(N), OPEN=2*sc, NEAR=4*sc; let h=0, t=0;
+  for (let c=0;c<N;c++) if (!water[c]) q[t++]=c;
+  while (h<t){ const c=q[h++]; for (let j=0;j<4;j++){ const d=nbr(M,c,j); if (d>=0 && water[d] && !ld[d]){ ld[d]=Math.min(255,ld[c]+1); q[t++]=d; } } }
+  h=t=0; for (let c=0;c<N;c++) if (ld[c]>OPEN){ sea[c]=1; q[t++]=c; }
+  while (h<t){ const c=q[h++]; if (sea[c]>NEAR) continue; for (let j=0;j<4;j++){ const d=nbr(M,c,j); if (d>=0 && water[d] && !sea[d]){ sea[d]=sea[c]+1; q[t++]=d; } } }
+  M.sea=sea;
   M.comp=comp; M.size=size; M.total=total;
   let nl=0; for (let c=0;c<N;c++) nl+=land[c]; M.li=new Int32Array(nl); nl=0; for (let c=0;c<N;c++) if (land[c]) M.li[nl++]=c;
   M.k = total/REF_LAND;                       // how much bigger than the world map
@@ -373,7 +383,8 @@ const SAM_COST=300000, SAM_MAX=900000, SAM_R=40, SAM_T=100;
 // At 30 a port in scripted matches cut the Normal win rate on Europe from 67% to 59%; at 20 it is 62%, Hard unchanged.
 const PORT_COST=100000, PORT_GOLD=20, PORT_MAX=8, PORT_V=1.5;
 const portCost = P => Math.min(1e6, Math.round(PORT_COST*pw(1.5,P.ports)/1000)*1000);
-const coastal = c => { const M=G.M; for (let k=0;k<4;k++){ const d=nbr(M,c,k); if (d>=0 && M.water[d]) return true; } return false; };
+// next to open water (M.sea, worked out with the map): the sea or a big lake, not a river
+const coastal = c => { const M=G.M; for (let k=0;k<4;k++){ const d=nbr(M,c,k); if (d>=0 && M.sea[d]) return true; } return false; };
 const samCost = P => Math.min(SAM_MAX, SAM_COST*(P.sams+1)), samR = () => Math.round(SAM_R*Math.sqrt(G.M.k));
 let LOSS=5, LOSSP=2.5, PACE=1.2;                               // rescale for quarter-size grids
 const within=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -1142,7 +1153,7 @@ function tapCell(c,byBoat){
   // something picked from a tray goes on the nearest spot that takes it; a tap where nothing fits says so and keeps it picked
   if (armed && armed<WPN){
     const d=spotNear(c,armed===4), b=BUILDS.find(x=>x.t===armed);
-    if (d<0){ toast(b.ico+(armed===4?' Tap your coast':' Tap your own land')); return; }
+    if (d<0){ toast(b.ico+(armed===4?' Tap your coast, not a river':' Tap your own land')); return; }
     act({k:'build',c:d,t:armed}); arm(0); return;
   }
   if (armed){
@@ -1718,7 +1729,7 @@ $('flav').innerHTML=[
   ['Slider','Share of your troops each tap sends.'],
   ['Hold on a nation','Ally, break an alliance, or force a boat.'],
   ['🏗️','City, defence post, air defence or port: pick one, then tap your land.'],
-  ['⚓','Port: goes on your coast. It trades with other nations\' ports for gold while you are at peace, and your boats sail faster.'],
+  ['⚓','Port: goes on your coast (the sea or a big lake, not a river). It trades with other nations\' ports for gold while you are at peace, and your boats sail faster.'],
   ['🚀','Missile or nuke: pick one, then tap another nation.'],
   ['→ ✕','Tap one of your attacks to call it off.'],
   ['Win','Be the last nation standing.'],
