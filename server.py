@@ -58,6 +58,11 @@ def online(cid):
     return bool(c and c["q"] is not None)
 
 
+def in_room(cid, code):
+    c = clients.get(cid)
+    return bool(c and c["room"] == code)
+
+
 def send(cid, msg):
     c = clients.get(cid)
     if c and c["q"] is not None:
@@ -103,7 +108,7 @@ def turn_loop():
         nxt += TICK
         time.sleep(max(0.0, nxt - time.monotonic()))
         with lock:
-            for r in rooms.values():
+            for code, r in rooms.items():
                 g = r["game"]
                 if g is None:
                     continue
@@ -111,9 +116,12 @@ def turn_loop():
                 acts, g["pending"] = g["pending"], []
                 if acts:
                     g["acts"][g["turn"]] = acts
-                data = json.dumps({"t": "turn", "n": g["turn"], "in": acts}, separators=(",", ":"))
+                # "g" names the match. Only those seated in it and still in this lobby get its turns: one who left
+                # for another lobby kept getting them, and played them into the new match as well (28/11)
+                data = json.dumps({"t": "turn", "g": g["start"]["seed"], "n": g["turn"], "in": acts}, separators=(",", ":"))
                 for cid in g["slots"]:
-                    send(cid, data)
+                    if in_room(cid, code):
+                        send(cid, data)
 
 
 def housekeeping():
@@ -339,11 +347,12 @@ class Handler(SimpleHTTPRequestHandler):
             return
         seen = g["hashes"].setdefault(n, {})
         seen[cid] = it.get("h")
-        playing = [m for m in g["slots"] if online(m)]
+        code = clients[cid]["room"]                               # the lobby this match belongs to
+        playing = [m for m in g["slots"] if online(m) and in_room(m, code)]
         if all(m in seen for m in playing):
             if len({seen[m] for m in playing}) > 1:
                 print("out of step at tick", n, seen, flush=True)
-                for m in g["slots"]:
+                for m in playing:
                     send(m, {"t": "desync", "n": n})
             del g["hashes"][n]
 

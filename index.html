@@ -1896,9 +1896,10 @@ function netOpen(){
       joinWanted();                                                    // arrived by a lobby link
     }
     else if (m.t==='state'){ n.rooms=m.rooms; n.room=m.room; roomNews(m.room); renderMenu(); }
-    else if (m.t==='start'){ n.q=[]; n.cur=null; n.ready=false; netStart(m); }
+    else if (m.t==='start'){ n.game=m.seed; n.q=[]; n.cur=null; n.ready=false; netStart(m); }
     else if (m.t==='catchup'){ n.q=[]; n.cur=null; for (let i=1;i<=m.n;i++) n.q.push({n:i,in:m.acts[i]||[]}); }
     else if (m.t==='turn'){
+      if (m.g!==undefined && m.g!==n.game) return;       // a turn of some other match: playing it here would put this device out of step
       n.q.push(m); const d=PF.heard?n.heard-PF.heard:0; PF.heard=n.heard; if (d<5000){ PF.gap=Math.max(PF.gap,d); if (d>180) PF.late++; }
       if (d>0 && d<2000){ n.gaps.push(d); if (n.gaps.length>50) n.gaps.shift(); n.hold=holdFor(n.gaps); PF.hold=Math.max(PF.hold,n.hold); }      // a longer silence is the page asleep, not the line
     }
