@@ -299,8 +299,8 @@ class Handler(SimpleHTTPRequestHandler):
                 if host:
                     r["cfg"] = self.cfg(body, r["cfg"])
             elif what == "start":
-                if host:
-                    seats = [m for m in r["members"] if online(m)][:MAX_PLAYERS]
+                seats = [m for m in r["members"] if online(m)][:MAX_PLAYERS] if host else []
+                if host and (r["cfg"]["bots"] > 0 or len(seats) >= 2):     # with no computer nations, at least two people
                     start = {"t": "start", "seed": random.getrandbits(31), **r["cfg"],
                              "players": [{"id": m, "name": clients[m]["name"]} for m in seats]}
                     r["game"] = {"turn": 0, "pending": [], "hashes": {}, "acts": {}, "start": start,

@@ -40,6 +40,7 @@ button.on{background:#ffd23f;color:#111;border-color:#ffd23f;font-weight:700}
 #rbox{flex:1;min-width:60px;margin-right:8px;padding:6px 0;touch-action:none;cursor:ew-resize}
 #ratio{display:block;width:100%;margin:0;accent-color:#ffd23f;height:28px;pointer-events:none}
 #rv{width:40px;font-weight:700;font-size:13px}
+#spec{flex:1;font-size:13px;color:#b9c6d6;padding:10px 0}
 #menuBtn{min-width:44px;padding:11px 0}
 #zoom #speed{font-size:14px;font-weight:700}
 button.bld{padding:11px 6px;font-size:12px;white-space:nowrap;min-width:0;color:#b9c6d6}
@@ -62,7 +63,6 @@ button.bld.on,button.bld.on span{color:#111}
 #tray button.off{opacity:.45}
 /* a margin round each popup that catches a finger which just misses a button, so it does not land on the map */
 #nat::after,#tray::after,#ask::after{content:'';position:absolute;inset:-14px -14px -8px;z-index:-1}
-.ico{width:26px;text-align:center;font-size:16px;color:#b9c6d6}
 .grid button{position:relative;aspect-ratio:16/10;padding:0;overflow:hidden;background:#2a313b center/cover no-repeat;border-color:#fff3}
 .grid button span{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 6px;background:linear-gradient(#0000,#000c);font-weight:700;font-size:13px;text-shadow:0 1px 2px #000}
 .sheet{position:fixed;inset:0;background:#1c2026f4;display:flex;padding:18px;overflow:auto}
@@ -74,7 +74,7 @@ h2{font-size:22px;margin:0 0 8px}
 p{margin:6px 0;color:#b9c6d6}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:12px 0 0}
 .grid button span{font-size:12px;padding:12px 4px 5px}
-#opts{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.lab{text-align:left;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8f9cab;margin:14px 2px 6px}
 #diffN{font-size:12px;margin:2px 0 0;min-height:16px}
 /* the Play button stays at the foot of the screen while the maps scroll under it */
 #foot{position:sticky;bottom:-18px;margin:0 -18px -18px;padding:10px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#1c202600,#1c2026 30%)}
@@ -97,13 +97,25 @@ p{margin:6px 0;color:#b9c6d6}
 #addr{flex:1;min-width:0;font:inherit;font-size:16px;color:inherit;background:#2a313b;border:1px solid #fff2;border-radius:10px;padding:9px 10px;user-select:text;-webkit-user-select:text}
 #nm.need{border-color:#ffd23f;box-shadow:0 0 0 2px #ffd23f55}
 #nm{display:block;width:100%;margin:10px 0 2px;text-align:center;font:inherit;font-size:16px;font-weight:700;color:inherit;background:#2a313b;border:1px solid #fff4;border-radius:10px;padding:12px 10px;user-select:text;-webkit-user-select:text}
-#who{font-size:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:8px 0}
-#who .off{opacity:.4}
-#go{margin:8px 0 12px}
+/* the lobby: who is in it, one row each, then an empty row while there is room for more */
+#who{display:flex;flex-direction:column;gap:6px}
+.pl{display:flex;align-items:center;gap:9px;background:#2a313b;border:1px solid #fff2;border-radius:10px;padding:10px 12px;text-align:left;font-weight:700;font-size:15px}
+.pl i{width:11px;height:11px;border-radius:50%;flex:none}
+.pl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl em{font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;background:#ffd23f;color:#111}
+.pl em.me{background:#fff2;color:#fff}
+.pl em.gone{background:none;color:#b9c6d6;padding:0}
+.pl.off{opacity:.5}
+.pl.empty{background:none;border-style:dashed;color:#8f9cab;font-weight:400;font-size:13px}
+#go{margin:8px 0 12px}#go.off{background:#4a4f57;border-color:#4a4f57;color:#c9ced6}
 #inv{margin:8px 0}#inv button{padding:10px 12px;white-space:nowrap;font-weight:700}
 #link{flex:1;min-width:0;font:inherit;font-size:16px;color:#b9c6d6;background:#2a313b;border:1px solid #fff2;border-radius:10px;padding:9px 10px;user-select:text;-webkit-user-select:text}
-#room{margin-top:12px}#roomT{font-weight:700;font-size:16px}#roomS{color:#b9c6d6;font-size:13px;min-height:18px}
-#rooms button{display:block;width:100%;margin-top:8px;padding:13px 10px;text-align:left}#rooms button b{color:#ffd23f}
+#room{margin-top:14px}#roomT{font-weight:700;font-size:20px}#roomT small{font-size:13px;font-weight:600;color:#b9c6d6;margin-left:6px}
+#roomS{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#ffd23f1c;border:1px solid #ffd23f55;color:#fff;font-size:14px;font-weight:600}
+/* lobbies on the server: joining one comes before making a new one */
+#rooms button{display:block;width:100%;margin-top:8px;padding:12px 14px;text-align:left;background:#ffd23f;color:#111;border-color:#ffd23f;font-weight:700}
+#rooms button small{display:block;font-weight:500;font-size:12px;color:#333}
+#rooms button.busy{background:#2a313b;color:inherit;border-color:#fff2}#rooms button.busy small{color:#b9c6d6}
 #pick.ro .grid button,#pick.ro .seg button{pointer-events:none}#pick.ro{opacity:.75}
 #maps button.sel{outline:3px solid #ffd23f;outline-offset:-3px}
 #lan{font-size:12px;color:#b9c6d6;margin-top:10px;user-select:text;-webkit-user-select:text}#lan b{color:#fff;user-select:text;-webkit-user-select:text}
@@ -120,6 +132,7 @@ dl{text-align:left;margin:10px 0}dt{font-weight:700;margin-top:8px}dd{margin:0;c
   <div id="atk"></div>
   <div class="row" id="res"><div id="meter"><div id="fill"></div><div id="mtxt"><span id="tr"></span></div></div><div id="gd"></div></div>
   <div class="row">
+    <span id="spec" class="hidden">👁 You are out. Watching the rest of the match.</span>
     <span id="rv">20%</span><div id="rbox"><input id="ratio" type="range" min="5" max="100" step="5" value="20" aria-label="Attack ratio" tabindex="-1"></div>
     <button id="aBld" class="bld" aria-label="Build"><i>🏗️</i> <span></span></button>
     <button id="aNuke" class="bld" aria-label="Missiles"><i>🚀</i> <span></span></button>
@@ -139,26 +152,33 @@ dl{text-align:left;margin:10px 0}dt{font-weight:700;margin-top:8px}dd{margin:0;c
   <button class="big hidden" id="back">▶ Back to game</button>
   <input id="nm" placeholder="Your name" maxlength="14" autocomplete="off" aria-label="Your name">
   <div id="entry" class="hidden">
-    <button class="big" id="mkRoom">Create lobby</button>
     <div id="rooms"></div>
+    <button class="big" id="mkRoom">Create lobby</button>
     <button class="plain" id="solo">Play alone</button>
   </div>
   <div id="room" class="hidden">
     <div id="roomT"></div>
+    <div id="roomS"></div>
+    <p class="lab" id="whoN"></p>
     <div id="who"></div>
     <div class="row" id="inv"><input id="link" readonly aria-label="Invite link"><button id="copy">Copy invite link</button></div>
-    <div id="roomS"></div>
   </div>
   <div id="pick">
+    <p class="lab hidden" id="pickN"></p>
     <div id="opts">
-      <div class="row"><span class="ico">⚔</span><div class="seg" id="diff">
-        <button data-d="easy">Easy</button><button data-d="normal">Normal</button><button data-d="hard">Hard</button>
-      </div></div>
-      <div class="row"><span class="ico">⚑</span><div class="seg" id="nb">
-        <button data-n="3">3</button><button data-n="6">6</button><button data-n="9">9</button><button data-n="12">12</button>
-      </div></div>
+      <p class="lab">Computer nations</p>
+      <div class="seg" id="nb">
+        <button data-n="0" id="nb0">None</button><button data-n="3">3</button><button data-n="6">6</button><button data-n="9">9</button><button data-n="12">12</button>
+      </div>
+      <div id="diffBox">
+        <p class="lab">Difficulty</p>
+        <div class="seg" id="diff">
+          <button data-d="easy">Easy</button><button data-d="normal">Normal</button><button data-d="hard">Hard</button>
+        </div>
+      </div>
       <p id="diffN"></p>
     </div>
+    <p class="lab" id="mapN"></p>
     <div class="grid" id="maps"></div>
   </div>
   <div id="foot">
@@ -190,6 +210,7 @@ dl{text-align:left;margin:10px 0}dt{font-weight:700;margin-top:8px}dd{margin:0;c
   <div id="stats"></div>
   <canvas id="chart"></canvas>
   <p id="chartL">Share of the land over the match</p>
+  <button class="big hidden" id="watch">👁 Watch the rest</button>
   <button class="big" id="again">Again</button>
   <button class="plain" id="change">Main menu</button>
 </div></div>
@@ -408,7 +429,7 @@ const persist = () => { try { localStorage.setItem('landmark.v1', JSON.stringify
 function mulberry32(a){ return () => { a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 
 function newGame(M, diff, seed, nbots, humans){
-  humans = humans || ['You']; nbots = Math.min(nbots || save.bots, COLS.length-1-humans.length);
+  humans = humans || ['You']; nbots = Math.min(nbots==null ? save.bots : nbots, COLS.length-1-humans.length);      // 0: people only
   const rnd = mulberry32(seed==null ? (Date.now()>>>0) : seed), dm = DIFF[diff];
   const keys = Object.keys(FL), nat = M.nations.slice();
   for (let i=keys.length-1;i>0;i--){ const j=(rnd()*(i+1))|0; [keys[i],keys[j]]=[keys[j],keys[i]]; }
@@ -418,7 +439,7 @@ function newGame(M, diff, seed, nbots, humans){
   humans.forEach((nm,i)=>players.push(mk(i+1,nm,{human:true})));
   const H = humans.length;
   G = {M,rnd,players,diff,dm,owner:new Uint8Array(M.N),bld:new Uint8Array(M.N),blds:[],attacks:[],boats:[],missiles:[],fall:new Uint8Array(M.N),falls:0,hist:[],fmarks:[],rdy:new Int32Array(M.N),tick:0,aid:0,phase:'spawn',
-       stamp:new Int32Array(M.N),mark:new Uint8Array(M.N),par:new Int32Array(M.N),q:new Int32Array(M.N),seen:new Int32Array(M.N),gen:0,plan:null,
+       stamp:new Int32Array(M.N),mark:new Uint8Array(M.N),par:new Int32Array(M.N),q:new Int32Array(M.N),seen:new Int32Array(M.N),rd:new Uint8Array(M.N),dist:new Int32Array(M.N),gen:0,plan:null,
        dirty:[],dflag:new Uint8Array(M.N),redraw:true,grace:0,fx:[],mp:false};
   answered = {};
   // nations start apart from each other
@@ -603,7 +624,7 @@ function eliminate(D,by){
   D.st.place=G.players.filter(P=>P.alive).length+1; if (by && by!==D && by.st) by.st.kills++;
   for (const a of G.attacks) if (a.from===D.id) a.dead=true;
   for (const b of G.boats) if (b.p===D.id) b.dead=true;
-  if (!D.human) toast(D.name+' ✕');
+  if (D.id!==ME) toast(D.name+' ✕');
 }
 function commit(p,to,amt){
   const g=G;
@@ -657,22 +678,28 @@ function runAttack(a,f){
 // and marks the sea it has visited with this search's number, so nothing needs clearing first.
 // seaStart sets a search up; seaRun carries it on for up to `budget` cells and returns the path, null when there
 // is no landing, or undefined when it has more sea to cover.
+// Boats keep to open water (M.sea). A run of other water (a river, a small lake) may be crossed, or entered to reach
+// a coast close by, but it ends the way after RIVER cells (twice that on the country maps). Without that, a tap
+// beside a river sent the boat up it from the sea, a minute's sail to land a short walk from the coast.
+// rd holds how far into such a run each cell of the search is.
+const RIVER=8;
 function seaStart(p, goal, better, limit){
-  const g=G, {M,owner,par,q,seen}=g, {W,H,N,water}=M, gen=++g.gen, B=M.blk, bw=g.bw, bh=g.bh, base=p*bw*bh; let t=0;
+  const g=G, {M,owner,par,q,seen,rd}=g, {W,H,N,water,sea}=M, gen=++g.gen, B=M.blk, bw=g.bw, bh=g.bh, base=p*bw*bh; let t=0;
+  const put=w=>{ seen[w]=gen; par[w]=-1; rd[w]=sea[w]?0:1; q[t++]=w; };
   for (let by=0;by<bh;by++) for (let bx=0;bx<bw;bx++){
     if (!g.blk[base+by*bw+bx]) continue;
     const x1=Math.min(W,(bx+1)*B), y1=Math.min(H,(by+1)*B);
     for (let y=by*B;y<y1;y++) for (let x=bx*B, c=y*W+x; x<x1; x++, c++) if (owner[c]===p){
-      if (x>0 && water[c-1] && seen[c-1]!==gen){ seen[c-1]=gen; par[c-1]=-1; q[t++]=c-1; }
-      if (x<W-1 && water[c+1] && seen[c+1]!==gen){ seen[c+1]=gen; par[c+1]=-1; q[t++]=c+1; }
-      if (y>0 && water[c-W] && seen[c-W]!==gen){ seen[c-W]=gen; par[c-W]=-1; q[t++]=c-W; }
-      if (y<H-1 && water[c+W] && seen[c+W]!==gen){ seen[c+W]=gen; par[c+W]=-1; q[t++]=c+W; }
+      if (x>0 && water[c-1] && seen[c-1]!==gen) put(c-1);
+      if (x<W-1 && water[c+1] && seen[c+1]!==gen) put(c+1);
+      if (y>0 && water[c-W] && seen[c-W]!==gen) put(c-W);
+      if (y<H-1 && water[c+W] && seen[c+W]!==gen) put(c+W);
     }
   }
   return {p,goal,better,gen,h:0,t,max:limit||N,stop:limit||N,fc:-1,fd:-1};
 }
 function seaRun(s, budget){
-  const {M,owner,par,q,seen}=G, {W,N,land,water}=M, {p,goal,better,gen}=s, extra=3000*M.sc*M.sc; let h=s.h, t=s.t;
+  const {M,owner,par,q,seen,rd}=G, {W,N,land,water,sea}=M, {p,goal,better,gen}=s, extra=3000*M.sc*M.sc, cap=RIVER*M.sc; let h=s.h, t=s.t;
   const path=(c,d)=>{ const r=[d]; for (let w=c;w>=0;w=par[w]) r.push(w); return r.reverse(); };
   while (h<t && h<s.stop){
     if (budget--<=0){ s.h=h; s.t=t; return undefined; }
@@ -685,21 +712,32 @@ function seaRun(s, budget){
           if (!better || better(d)) return path(c,d);
           if (s.fc<0){ s.fc=c; s.fd=d; s.stop=Math.min(s.max,h+extra); }
         }
-      } else if (water[d] && seen[d]!==gen){ seen[d]=gen; par[d]=c; q[t++]=d; }
+      } else if (water[d] && seen[d]!==gen){ const r=sea[d]?0:rd[c]+1; if (r>cap) continue; seen[d]=gen; rd[d]=r; par[d]=c; q[t++]=d; }
     }
   }
   return s.fc>=0 ? path(s.fc,s.fd) : null;
 }
-// a whole search at once, for a player's tap. It uses the same working arrays, so a nation's search in progress is dropped.
-function routeFrom(p, goal, better, limit){ G.plan=null; return seaRun(seaStart(p,goal,better,limit),Infinity); }
-function routeTo(p, L){
-  const {M,owner,par,q}=G; G.plan=null; par.fill(-2); let h=0,t=0;
-  for (let k=0;k<4;k++){ const d=nbr(M,L,k); if (d>=0 && M.water[d]){ par[d]=-1; q[t++]=d; } }
-  while (h<t){ const c=q[h++];
-    for (let k=0;k<4;k++){ const d=nbr(M,c,k); if (d<0) continue;
-      if (M.land[d]){ if (owner[d]===p){ const path=[]; for (let w=c;w>=0;w=par[w]) path.push(w); path.push(L); return path; } }
-      else if (M.water[d] && par[d]===-2){ par[d]=c; q[t++]=d; } } }
-  return null;
+// A player's boat, searched whole at once: from p's coast to land that passes `goal`, as near the tap (x,y) as the
+// sea allows. A landing scores the cells sailed plus twice its distance from the tap, and the lowest score wins, so
+// a landing by the tap beats one a little nearer by sea but not one far nearer. The search ends once nothing still
+// unseen could score lower. It uses the same working arrays as a nation's search, so one in progress is dropped.
+function routeNear(p, goal, x, y){
+  const g=G; g.plan=null;
+  const s=seaStart(p,goal), {M,owner,par,q,seen,rd,dist}=g, {W,N,land,water,sea}=M, gen=s.gen, cap=RIVER*M.sc;
+  let h=0, t=s.t, best=Infinity, bc=-1, bd=-1;
+  for (let i=0;i<t;i++) dist[q[i]]=0;
+  while (h<t){
+    const c=q[h++], cx=c%W, n=dist[c]+1; if (n>=best) break;
+    for (let k=0;k<4;k++){
+      const d=k===0?(cx>0?c-1:-1):k===1?(cx<W-1?c+1:-1):k===2?(c>=W?c-W:-1):(c<N-W?c+W:-1);
+      if (d<0) continue;
+      if (land[d]){
+        if (owner[d]!==p && goal(d)){ const dx=d%W-x, dy=((d/W)|0)-y, v=n+2*Math.sqrt(dx*dx+dy*dy); if (v<best){ best=v; bc=c; bd=d; } }
+      } else if (water[d] && seen[d]!==gen){ const r=sea[d]?0:rd[c]+1; if (r>cap) continue; seen[d]=gen; rd[d]=r; dist[d]=n; par[d]=c; q[t++]=d; }
+    }
+  }
+  if (bc<0) return null;
+  const r=[bd]; for (let w=bc;w>=0;w=par[w]) r.push(w); return r.reverse();
 }
 const boatsOf = p => G.boats.reduce((n,b)=>n+(!b.dead && b.p===p),0);
 function sail(P,path,amt){ P.troops-=amt; P.st.boats++; G.boats.push({p:P.id,path,i:0,troops:amt,v:P.ports?PORT_V:1}); }
@@ -1014,10 +1052,12 @@ function tick(){
   });
   g.attacks=g.attacks.filter(a=>!a.dead); g.boats=g.boats.filter(b=>!b.dead);
   for (const P of g.players) if (P.human && P.alive && P.tiles===0) eliminate(P,P);
+  // out of the match: the defeat card, then the match goes on for watching (alone it waits while the card is up).
+  // A scripted match (lg.sim) ends there, as it always has.
   const me=g.players[ME];
-  if (me.spawned && !me.alive){
-    if (!g.mp){ finish(false); return; }
-    if (!g.lost){ g.lost=true; endCard(false); }      // out of a network game: keep watching
+  if (me.spawned && !me.alive && !g.lost){
+    if (g.silent){ finish(false); return; }
+    g.lost=true; if (!g.mp) paused=true; arm(0); closePop(); endCard(false);
   }
   // once one side holds most of the map, nations down to scraps give up to it
   if (g.tick%50===0){
@@ -1030,6 +1070,7 @@ function tick(){
   const left=g.players.filter(P=>P.alive);
   if (left.length===1) finish(left[0].id===ME);
 }
+const modeOf = () => G.players.some(P=>P.fl) ? G.diff : 'no computer nations';
 function finish(won){
   const g=G; g.phase='over'; g.won=won;
   if (g.silent) return;
@@ -1051,11 +1092,14 @@ function chart(){
     c.strokeStyle=COLS[id]; c.globalAlpha=id===ME?1:.7; c.lineWidth=id===ME?3:1.5; c.stroke(); c.globalAlpha=1;
   }
 }
+// The card at the end of the match, or when I am knocked out while it goes on: then it offers to watch the rest.
 function endCard(won){
-  const g=G, s=Math.round(g.tick/10);
-  $('again').style.display=g.mp?'none':'';
-  $('endT').textContent=won?'Victory':'Defeat';
-  $('endS').textContent=g.M.name+' · '+g.diff+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  const g=G, s=Math.round(g.tick/10), on=g.phase==='play', top=!won && !on ? g.players.find(P=>P.alive) : null;
+  $('watch').classList.toggle('hidden',!on);
+  $('again').style.display=g.mp?'none':''; $('again').className=on?'plain':'big';
+  $('change').textContent=g.mp?'Back to lobby':'Main menu';
+  $('endT').textContent=won?'Victory':on?'You are out':'Defeat';
+  $('endS').textContent=(top?'🏆 '+top.name+' won · ':'')+g.M.name+' · '+modeOf()+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   record();
   const me=g.players[ME], st=me.st, n=g.players.filter(P=>P.spawned).length, place=won?1:st.place||g.players.filter(P=>P.alive).length;
   const nth=k=>k+(k%10===1&&k%100!==11?'st':k%10===2&&k%100!==12?'nd':k%10===3&&k%100!==13?'rd':'th');
@@ -1107,27 +1151,22 @@ function byLand(p,c,o){
   }
   return false;
 }
-// send a share f of p's troops at the land under cell c: by land if an attack by land can get there, else by boat
+// send a share f of p's troops at the land under cell c: by land if an attack by land can get there, else by boat.
+// A boat lands on the tapped stretch of unclaimed land, or anywhere on the nation tapped, as near the tap as the sea allows.
 function doTap(p,c,f,byBoat){
   const g=G, {M,owner,mark}=g, P=g.players[p]; if (!M.land[c]) return;
   const o=owner[c], amt=Math.floor(P.troops*within(f||0,.05,1));
   if (o===p){ if (g.adj[p*g.n1]>0 && amt>=100) order(p,0,amt); return; }
   if (allied(p,o) || amt<100) return;
   // flood the tapped region: does it touch p's land?
-  mark.fill(0); const st=[c], coast=[]; mark[c]=1; let touch=false;
-  while (st.length){ const s=st.pop(); let sea=false;
+  mark.fill(0); const st=[c]; mark[c]=1; let touch=false;
+  while (st.length){ const s=st.pop();
     for (let k=0;k<4;k++){ const d=nbr(M,s,k); if (d<0) continue;
-      if (M.water[d]){ sea=true; const e=reach(M,s,k); if (e>=0 && owner[e]===p) touch=true; } else if (!M.land[d]) continue; else if (owner[d]===p) touch=true; else if (owner[d]===o && !mark[d]){ mark[d]=1; st.push(d); } }
-    if (sea) coast.push(s); }
+      if (M.water[d]){ const e=reach(M,s,k); if (e>=0 && owner[e]===p) touch=true; } else if (!M.land[d]) continue; else if (owner[d]===p) touch=true; else if (owner[d]===o && !mark[d]){ mark[d]=1; st.push(d); } } }
   if (!byBoat && (touch || byLand(p,c,o))){ order(p,o,amt); return; }
-  if (boatsOf(p)>=3) return;
-  let path=null;
-  if (coast.length){
-    const x=c%M.W, y=(c/M.W)|0;
-    path=routeTo(p, weakest(coast,s=>{ const dx=s%M.W-x, dy=((s/M.W)|0)-y; return dx*dx+dy*dy; }));
-  }
-  if (!path) path=routeFrom(p,d=>mark[d]===1);
-  if (path) sail(P,path,amt);
+  if (boatsOf(p)>=3){ if (p===ME) toast('⛵ 3 boats at sea already'); return; }
+  const path=routeNear(p, o ? d=>owner[d]===o : d=>mark[d]===1, c%M.W, (c/M.W)|0);
+  if (path) sail(P,path,amt); else if (p===ME) toast('⛵ No way there by sea');
 }
 
 /* ---------- the player's tap ---------- */
@@ -1214,7 +1253,8 @@ function fit(){
   cv.width=Math.round(cw*dpr); cv.height=Math.round(ch*dpr);
   if (!G) return;
   const {W,H}=G.M, top=40, bot=barRoom();
-  V.min=Math.max(.01,Math.min(cw/W,(ch-top-bot)/H)); V.s=V.min;      // above 0 even while a resize leaves no room V.x=(cw-W*V.s)/2; V.y=top+((ch-top-bot)-H*V.s)/2;
+  V.min=Math.max(.01,Math.min(cw/W,(ch-top-bot)/H)); V.s=V.min;      // above 0 even while a resize leaves no room
+  V.x=(cw-W*V.s)/2; V.y=top+((ch-top-bot)-H*V.s)/2;
 }
 const maxZoom = () => Math.max(V.min*4,14);
 function clampView(){
@@ -1362,6 +1402,10 @@ function hud(){
     b.style.background=on?'#ffd23f':'linear-gradient(90deg,#4b5a3a '+(k*100)+'%,#2a313b '+(k*100)+'%)';
   }
   $('bar').style.display=wait?'none':''; $('speed').style.display=g.mp?'none':'';
+  // knocked out: the bar keeps only the menu button, beside a line saying the match is being watched
+  const ko=me.spawned && !me.alive;
+  for (const id of ['res','rv','rbox','aBld','aNuke']) $(id).classList.toggle('hidden',ko);
+  $('spec').classList.toggle('hidden',!ko);
   const out=g.attacks.filter(a=>a.from===ME && !a.dead).map(a=>'<button data-a="'+a.id+'">→ '+(g.players[a.to].name||'land')+' '+fmt(a.troops)+' ✕</button>');
   const sea=boatsOf(ME); if (sea) out.push('⛵ '+sea);
   const inc=g.attacks.filter(a=>a.to===ME).map(a=>'<b>← '+g.players[a.from].name+' '+fmt(a.troops)+'</b>');
@@ -1378,13 +1422,13 @@ function toast(s){ if (G && G.silent) return; const t=$('toast'); t.textContent=
 /* ---------- loop ---------- */
 let last=0, acc=0, hudAt=0;
 // what a network match costs on this device, reported to server.py every ten seconds (it keeps them in perf.log)
-const PF={at:0,n:0,slow:0,worst:0,sim:0,drw:0,tiles:0,gap:0,late:0,q:0,lat:[],heard:0};
+const PF={at:0,n:0,slow:0,worst:0,sim:0,drw:0,tiles:0,gap:0,late:0,q:0,lat:[],heard:0,stall:0,hold:0};
 function report(ts){
   const l=PF.lat.sort((a,b)=>a-b), r=x=>Math.round(x*10)/10;
   if (PF.at && PF.n) fetch('mp/perf',{method:'POST',body:JSON.stringify({id:NET.id,p:{frames:PF.n,over50ms:PF.slow,worstFrame:r(PF.worst),simMax:r(PF.sim),drawMax:r(PF.drw),tilesMax:PF.tiles,
-    turnGapMax:r(PF.gap),turnsLate:PF.late,queueMax:PF.q,taps:l.length,tapMedian:r(l[l.length>>1]||0),tapMax:r(l[l.length-1]||0),
+    turnGapMax:r(PF.gap),turnsLate:PF.late,queueMax:PF.q,stalls:PF.stall,heldMax:PF.hold,taps:l.length,tapMedian:r(l[l.length>>1]||0),tapMax:r(l[l.length-1]||0),
     tick:G.tick,map:G.M.id,canvas:cv.width+'x'+cv.height,ua:navigator.userAgent.slice(0,150)}})}).catch(()=>{});
-  PF.at=ts; PF.n=PF.slow=PF.worst=PF.sim=PF.drw=PF.tiles=PF.gap=PF.late=PF.q=0; PF.lat=[];
+  PF.at=ts; PF.n=PF.slow=PF.worst=PF.sim=PF.drw=PF.tiles=PF.gap=PF.late=PF.q=PF.stall=PF.hold=0; PF.lat=[];
 }
 function frame(ts){
   const raw=ts-last, dt=Math.min(100,raw); last=ts;
@@ -1393,7 +1437,7 @@ function frame(ts){
     if (G.mp){ if (NET && NET.ready) pump(dt); }
     else if (G.phase==='play' && !paused){
       let f=dt*speed/100;
-      while (f>0 && G.phase==='play'){ const s=Math.min(f,1-acc); advance(s); acc+=s; f-=s; if (acc>=1-1e-9){ acc=0; tick(); } }
+      while (f>0 && G.phase==='play' && !paused){ const s=Math.min(f,1-acc); advance(s); acc+=s; f-=s; if (acc>=1-1e-9){ acc=0; tick(); } }
     }
     const t1=live?performance.now():0;
     draw(); if (ts-hudAt>120){ hudAt=ts; hud(); if (DBG) dbgShow(); }
@@ -1567,6 +1611,10 @@ function buildMenu(){
   if (document.activeElement!==$('nm')) $('nm').value=save.name||'';
   renderMenu();
 }
+const MAX_PEOPLE=6;                          // server.py's MAX_PLAYERS
+const plural = (n,one,many) => n+' '+(n===1?one:many);
+// can the host start? Without computer nations a match needs two people online
+function canStart(r){ return r.cfg.bots>0 || r.players.filter(q=>q.on).length>=2; }
 function renderMenu(){
   const mode=menuMode(), r=NET && NET.room, host=!!r && r.host===NET.id, show=(id,on)=>$(id).classList.toggle('hidden',!on);
   show('entry',mode==='entry'); show('room',mode==='room'); show('pick',mode!=='entry');
@@ -1575,7 +1623,10 @@ function renderMenu(){
   show('lan',!!NET && mode!=='solo' && !!NET.lan);
   $('pick').classList.toggle('ro',mode==='room' && !host);
   const cfg=mode==='room' ? r.cfg : {map:save.map,diff:save.diff,bots:save.bots};
-  $('diffN').textContent=DIFF_NOTE[cfg.diff]||'';
+  // "None" is for matches between people; alone there would be nobody to play against
+  show('nb0',mode==='room'); show('diffBox',cfg.bots>0);
+  $('diffN').textContent=cfg.bots>0 ? DIFF_NOTE[cfg.diff]||'' : 'No computer nations: only the people in this lobby.';
+  $('mapN').textContent='Map · '+MAPS[cfg.map][1];
   if (mode==='solo') $('play').textContent='Play · '+MAPS[save.map][1]+' · '+save.diff[0].toUpperCase()+save.diff.slice(1);
   for (const b of $('maps').children) b.classList.toggle('sel',+b.dataset.m===cfg.map);
   for (const b of $('diff').children) b.classList.toggle('on',b.dataset.d===cfg.diff);
@@ -1583,19 +1634,45 @@ function renderMenu(){
   $('nm').classList.toggle('need',!myName());
   const here=location.protocol==='https:' ? location.origin : 'http://'+(NET && NET.lan);    // through the tunnel, share its address, not the LAN one
   if (NET) $('lan').innerHTML='Others join at <b>'+here+'</b>';
-  if (mode==='entry')
-    $('rooms').innerHTML=NET.rooms.map(q=>'<button data-r="'+q.code+'"><b>'+(clean(q.host)||'?')+'</b>’s lobby · '+q.n+(q.n===1?' player':' players')+(q.running?' · playing':'')+'</button>').join('');
+  if (mode==='entry'){
+    // a lobby waiting for players is the first thing here, so a friend joins it rather than making their own
+    const open=NET.rooms.filter(q=>!q.running), busy=NET.rooms.filter(q=>q.running), btn=(q,c)=>'<button data-r="'+q.code+'"'+(c?' class="'+c+'"':'')+'>'+
+      (c?'':'Join ')+(clean(q.host)||'?')+'’s lobby<small>'+plural(q.n,'player','players')+' in it'+(c?' · match running, join for the next one':'')+'</small></button>';
+    $('rooms').innerHTML=(NET.rooms.length?'<p class="lab">Join a friend</p>':'')+open.map(q=>btn(q,'')).join('')+busy.map(q=>btn(q,'busy')).join('')+
+      (NET.rooms.length?'<p class="lab">Or</p>':'');
+    $('mkRoom').className=open.length?'plain':'big';
+    $('mkRoom').textContent=open.length?'Create a new lobby':'Create lobby';
+  }
   if (mode==='room'){
-    const hostP=r.players.find(q=>q.id===r.host), hn=clean(hostP && hostP.name)||'?';
-    $('roomT').textContent=hn+'’s lobby · '+r.code;
-    $('who').innerHTML=r.players.map((q,i)=>'<span class="chip'+(q.on?'':' off')+'"><i style="background:'+COLS[i+1]+'"></i>'+(clean(q.name)||'…')+(q.id===r.host?' ★':'')+'</span>').join('');
+    const hostP=r.players.find(q=>q.id===r.host), hn=clean(hostP && hostP.name)||'?', on=r.players.filter(q=>q.on).length;
+    const over=r.running && r.playing && !!G && G.mp && G.phase==='over';             // my copy of the match has ended
+    $('roomT').innerHTML=hn+'’s lobby<small>code '+r.code+'</small>';
+    $('whoN').textContent='Players · '+r.players.length+' of '+MAX_PEOPLE;
+    $('who').innerHTML=r.players.map((q,i)=>'<div class="pl'+(q.on?'':' off')+'"><i style="background:'+COLS[i+1]+'"></i><span>'+(clean(q.name)||'…')+'</span>'+
+      (q.id===NET.id?'<em class="me">you</em>':'')+(q.id===r.host?'<em>host</em>':'')+(q.on?'':'<em class="gone">offline</em>')+'</div>').join('')+
+      (r.players.length<MAX_PEOPLE?'<div class="pl empty">'+(r.players.length<2?'Nobody else yet. Send the invite link below.':'Room for '+plural(MAX_PEOPLE-r.players.length,'more','more'))+'</div>':'');
+    const people=plural(on,'person','people'), field=people+(r.cfg.bots?' + '+plural(r.cfg.bots,'computer nation','computer nations'):'');
     $('roomS').textContent=r.running && !r.playing ? 'A match is running. You are in the next one.'
-      : host ? (r.running ? 'Match running.' : 'Pick a map, then press Start.')
-      : r.running ? 'Match running.' : 'Waiting for '+hn+' to start.';
-    $('go').textContent=r.running ? 'Start a new match' : 'Start';
+      : over ? (host ? 'Match over. Press Start for the next one.' : 'Match over. Waiting for '+hn+' to start the next one.')
+      : r.running ? 'Match running.' + (host ? ' Start again to restart it for everyone.' : '')
+      : host ? (canStart(r) ? 'Pick the settings, then press Start: '+field+'.' : 'With no computer nations you need someone else here. Send them the invite link.')
+      : 'Waiting for '+hn+' to start: '+field+'.';
+    $('pickN').textContent=host?'':'Settings · chosen by '+hn; show('pickN',!host);
+    $('go').textContent=(r.running && !over ? 'Restart the match' : 'Start')+' · '+field;
+    $('go').classList.toggle('off',!canStart(r));
     $('link').value=here+'/?room='+r.code;
   }
 }
+// someone came into my lobby or went: say so while the lobby is on screen
+let roomWas=null;
+function roomNews(r){
+  const was=roomWas; roomWas=r ? {code:r.code,who:r.players.map(q=>[q.id,clean(q.name)])} : null;
+  if (!r || !was || was.code!==r.code || $('menu').classList.contains('hidden')) return;
+  for (const q of r.players) if (q.id!==NET.id && !was.who.some(w=>w[0]===q.id)) toast('👋 '+(clean(q.name)||'Someone')+' joined');
+  for (const [id,nm] of was.who) if (!r.players.some(q=>q.id===id)) toast((nm||'Someone')+' left');
+}
+// arrived by an invite link: join that lobby as soon as there is a name to join with
+function joinWanted(){ if (NET && NET.want && NET.id && myName() && !NET.room){ NET.post('mp/join',{id:NET.id,room:NET.want}); NET.want=''; } }
 $('maps').addEventListener('click',e=>{
   const b=e.target.closest('button'); if (!b) return;
   if (menuMode()==='room') NET.post('mp/cfg',{id:NET.id,map:+b.dataset.m}); else { save.map=+b.dataset.m; persist(); renderMenu(); }
@@ -1610,7 +1687,11 @@ $('nb').addEventListener('click',e=>{
 });
 $('mkRoom').addEventListener('click',()=>{ if (!needName()) NET.post('mp/create',{id:NET.id,name:myName(),diff:save.diff,bots:save.bots}); });
 $('rooms').addEventListener('click',e=>{ const b=e.target.closest('button'); if (b && !needName()) NET.post('mp/join',{id:NET.id,room:b.dataset.r}); });
-$('go').addEventListener('click',()=>{ if (!needName()) NET.post('mp/start',{id:NET.id}); });
+$('go').addEventListener('click',()=>{
+  if (needName()) return;
+  if (!canStart(NET.room)){ toast('Needs a second player, or some computer nations'); return; }
+  NET.post('mp/start',{id:NET.id});
+});
 // copy the lobby's link. Pages on a plain http address have no clipboard API, so fall back to the old way
 $('copy').addEventListener('click',async()=>{
   const el=$('link'), text=el.value; let ok=false;
@@ -1620,7 +1701,7 @@ $('copy').addEventListener('click',async()=>{
 });
 $('link').addEventListener('focus',()=>$('link').select());
 $('leave').addEventListener('click',()=>{ NET.post('mp/leave',{id:NET.id}); netDrop(); });
-$('nm').addEventListener('change',()=>{ if (NET && NET.want && NET.id && myName() && !NET.room){ NET.post('mp/join',{id:NET.id,room:NET.want}); NET.want=''; } });
+$('nm').addEventListener('change',joinWanted);
 $('solo').addEventListener('click',()=>{ NET.solo=true; renderMenu(); });
 $('play').addEventListener('click',()=>start(save.map));
 $('online').addEventListener('click',()=>{ $('join').classList.remove('hidden'); renderMenu(); $('addr').focus(); });
@@ -1692,7 +1773,7 @@ $('menuBtn').addEventListener('click',()=>{
   if (!G.mp) paused=true; closePop();
   const s=Math.round(G.tick/10), me=G.players[ME];
   $('pauseT').textContent=G.mp?'Menu':'Paused';
-  $('pauseS').textContent=G.M.name+' · '+G.diff+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+(me.spawned?' · '+(100*me.tiles/G.M.total).toFixed(1)+'% of the land':'');
+  $('pauseS').textContent=G.M.name+' · '+modeOf()+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+(!me.spawned?'':me.alive?' · '+(100*me.tiles/G.M.total).toFixed(1)+'% of the land':' · you are out, watching');
   $('pRestart').classList.toggle('hidden',G.mp); sure(0);
   $('pMenu').textContent=G.mp?'Lobby':'Main menu';
   $('pause').classList.remove('hidden');
@@ -1719,13 +1800,14 @@ $('join').addEventListener('submit',e=>{
 });
 $('nm').addEventListener('input',()=>{
   save.name=clean($('nm').value); persist(); $('nm').classList.toggle('need',!save.name);
-  if (NET && NET.id) NET.post('mp/name',{id:NET.id,name:myName()});
+  if (NET && NET.id){ NET.post('mp/name',{id:NET.id,name:myName()}); joinWanted(); }
 });
 $('back').addEventListener('click',resume);
 $('helpBtn').addEventListener('click',()=>$('help').classList.remove('hidden')); $('helpOk').addEventListener('click',()=>$('help').classList.add('hidden'));
+$('watch').addEventListener('click',()=>{ $('end').classList.add('hidden'); if (!G.mp) paused=G.phase!=='play'; });
 $('again').addEventListener('click',()=>start(G.M.mi)); $('change').addEventListener('click',()=>{ $('end').classList.add('hidden'); buildMenu(); $('menu').classList.remove('hidden'); });
 $('flav').innerHTML=[
-  ['Tap land','Send troops there. Across water they go by boat.'],
+  ['Tap land','Send troops there. Across water they go by boat. Boats keep to the sea: they cross a river, but do not sail along one.'],
   ['Slider','Share of your troops each tap sends.'],
   ['Hold on a nation','Ally, break an alliance, or force a boat.'],
   ['🏗️','City, defence post, air defence or port: pick one, then tap your land.'],
@@ -1755,19 +1837,31 @@ function slice(){
   }
   return true;
 }
+// Turns reach some phones in bursts. In the four-player matches of 28/11 (all through the tunnel) the longest wait
+// between turns in a ten-second stretch was typically 210-380 ms on some phones and about 140 on another in the same
+// match. Played the moment they landed, each burst showed as a freeze and then a rush to catch up. So a device keeps
+// a few turns in hand, as many as its longest recent wait calls for (n.hold), and plays a little faster or slower to
+// stay there. A device that gets its turns steadily holds none, and plays as soon as they come, as before.
+function holdFor(gaps){
+  if (gaps.length<10) return 1;
+  const s=gaps.slice().sort((a,b)=>b-a), w=s[1];                // the second-longest of the last few seconds' waits
+  return within(Math.ceil((w-130)/100),0,4);                    // a wait up to 30 ms over is a frame or two: not worth a turn's delay
+}
 function pump(dt){
-  const n=NET;
+  const n=NET, T=100/NET_SUB;
   if (n.q.length>30){                         // far behind (just rejoined): replay as fast as the device allows
     const t0=performance.now();
     while (n.q.length>3 && G.phase==='play' && performance.now()-t0<14) slice();
     n.acc=0; return;
   }
-  if (!n.cur && n.q.length && n.acc<100/NET_SUB) n.acc=100/NET_SUB;       // idle and a turn is here: begin now
-  n.acc+=dt*(n.q.length>3?4:n.q.length>0?1.7:1.3);
+  // ran dry: wait until more than n.hold turns are in hand, then start the next one at once
+  if (!n.cur && !n.go){ if (n.q.length<=n.hold) return; n.go=true; n.acc=Math.max(n.acc,T); }
+  const ahead=n.q.length+(n.cur?(NET_SUB-n.sub)/NET_SUB:0);
+  n.acc+=dt*within(1+.3*(ahead-n.hold-.5),.8,4);
   let guard=0;
-  while (n.acc>=100/NET_SUB && guard++<400 && G.phase==='play'){
-    n.acc-=100/NET_SUB;
-    if (!slice()){ n.acc=0; break; }
+  while (n.acc>=T && guard++<400 && G.phase==='play'){
+    n.acc-=T;
+    if (!slice()){ n.acc=0; n.go=false; PF.stall++; break; }
   }
 }
 async function netStart(m){
@@ -1780,7 +1874,7 @@ async function netStart(m){
   newGame(M,m.diff,m.seed,m.bots,m.players.map((q,i)=>clean(q.name)||'Player '+(i+1)));
   G.mp=true; G.phase='play'; fit(); acc=0; armed=0; closePop();
   for (const id of ['menu','end','help','pause']) $(id).classList.add('hidden');
-  NET.cur=null; NET.acc=0; NET.sums={}; NET.ready=true;
+  NET.cur=null; NET.acc=0; NET.go=false; NET.sums={}; NET.ready=true;
 }
 // out of a network match (it was stopped, or I left the lobby): freeze it and show the menu
 function netDrop(){
@@ -1799,12 +1893,15 @@ function netOpen(){
     if (m.t==='hello'){
       n.id=m.id; n.lan=m.lan;
       if (myName()) n.post('mp/name',{id:n.id,name:myName()});
-      if (n.want && myName()){ n.post('mp/join',{id:n.id,room:n.want}); n.want=''; }      // arrived by a lobby link
+      joinWanted();                                                    // arrived by a lobby link
     }
-    else if (m.t==='state'){ n.rooms=m.rooms; n.room=m.room; renderMenu(); }
+    else if (m.t==='state'){ n.rooms=m.rooms; n.room=m.room; roomNews(m.room); renderMenu(); }
     else if (m.t==='start'){ n.q=[]; n.cur=null; n.ready=false; netStart(m); }
     else if (m.t==='catchup'){ n.q=[]; n.cur=null; for (let i=1;i<=m.n;i++) n.q.push({n:i,in:m.acts[i]||[]}); }
-    else if (m.t==='turn'){ n.q.push(m); const d=PF.heard?n.heard-PF.heard:0; PF.heard=n.heard; if (d<5000){ PF.gap=Math.max(PF.gap,d); if (d>180) PF.late++; } }
+    else if (m.t==='turn'){
+      n.q.push(m); const d=PF.heard?n.heard-PF.heard:0; PF.heard=n.heard; if (d<5000){ PF.gap=Math.max(PF.gap,d); if (d>180) PF.late++; }
+      if (d>0 && d<2000){ n.gaps.push(d); if (n.gaps.length>50) n.gaps.shift(); n.hold=holdFor(n.gaps); PF.hold=Math.max(PF.hold,n.hold); }      // a longer silence is the page asleep, not the line
+    }
     else if (m.t==='stop') netDrop();
     else if (m.t==='desync') toast('Devices out of step');
   };
@@ -1822,7 +1919,7 @@ async function netInit(){
   let key=''; try { key=sessionStorage.getItem('landmark.key')||''; } catch(e){}
   if (!key){ key=Math.random().toString(36).slice(2)+Date.now().toString(36); try { sessionStorage.setItem('landmark.key',key); } catch(e){} }
   NET={es:null,key,id:0,lan:'',rooms:[],room:null,solo:false,want:(new URLSearchParams(location.search).get('room')||'').toUpperCase(),
-       q:[],cur:null,sub:0,acc:0,ready:false,sums:{},run:0,heard:0,
+       q:[],cur:null,sub:0,acc:0,ready:false,sums:{},run:0,heard:0,gaps:[],hold:1,go:false,
        // every request says so if it fails: a server that does not know this device, or an old server still running
        post(u,b){
          fetch(u,{method:'POST',body:JSON.stringify(b)}).then(r=>{
