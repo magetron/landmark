@@ -1091,7 +1091,7 @@ function tick(){
   const left=g.players.filter(P=>P.alive);
   if (left.length===1) finish(left[0].id===ME);
 }
-const modeOf = () => G.players.some(P=>P.fl) ? L(G.diff,DIFF_ZH[G.diff]) : L('no computer nations','无电脑国家');
+const modeOf = () => G.players.some(P=>P.fl) ? L(G.diff,DIFF_ZH[G.diff]) : L('no computer nations','无电脑势力');
 function finish(won){
   const g=G; g.phase='over'; g.won=won;
   if (g.silent) return;
@@ -1218,7 +1218,7 @@ function tapCell(c,byBoat){
   }
   if (armed){
     if (o>0 && o!==ME && !allied(ME,o)){ act({k:'nuke',c,w:armed-WPN}); arm(0); }
-    else toast(ARMS[armed-WPN].ico+L(' Aim at another nation',' 请瞄准另一个国家'));
+    else toast(ARMS[armed-WPN].ico+L(' Aim at another nation',' 请瞄准另一个势力'));
     return;
   }
   // while there is unclaimed land next to you a tap on your own land pushes into it; otherwise it does nothing.
@@ -1624,9 +1624,9 @@ async function start(mi){                     // a game on this device alone
 }
 // which menu this is: alone, choosing a lobby, or inside one
 const menuMode = () => !NET || NET.solo ? 'solo' : NET.room ? 'room' : 'entry';
-const DIFF_NOTE={easy:['Nations are slow, and mostly leave you be.','电脑国家行动慢，大多不会来打你。'],
-  normal:['Nations are quicker, and will come for you.','电脑国家行动更快，会来打你。'],
-  hard:['Nations are fast and strong, and all of them will come for you.','电脑国家又快又强，全都会来打你。']};
+const DIFF_NOTE={easy:['Nations are slow, and mostly leave you be.','电脑势力行动慢，大多不会来打你。'],
+  normal:['Nations are quicker, and will come for you.','电脑势力行动更快，会来打你。'],
+  hard:['Nations are fast and strong, and all of them will come for you.','电脑势力又快又强，全都会来打你。']};
 // a match is on that the menu can go back to
 const live = () => !!G && G.phase!=='over' && (!G.mp || (!!NET && NET.ready));
 function buildMenu(){
@@ -1649,7 +1649,7 @@ function renderMenu(){
   const cfg=mode==='room' ? r.cfg : {map:save.map,diff:save.diff,bots:save.bots};
   // "None" is for matches between people; alone there would be nobody to play against
   show('nb0',mode==='room'); show('diffBox',cfg.bots>0);
-  $('diffN').textContent=cfg.bots>0 ? (DIFF_NOTE[cfg.diff] ? L(...DIFF_NOTE[cfg.diff]) : '') : L('No computer nations: only the people in this lobby.','无电脑国家：只有本房间里的玩家。');
+  $('diffN').textContent=cfg.bots>0 ? (DIFF_NOTE[cfg.diff] ? L(...DIFF_NOTE[cfg.diff]) : '') : L('No computer nations: only the people in this lobby.','无电脑势力：只有本房间里的玩家。');
   $('mapN').textContent=L('Map · ','地图 · ')+mapName(cfg.map);
   if (mode==='solo') $('play').textContent=L('Play · ','开始 · ')+mapName(save.map)+' · '+L(save.diff[0].toUpperCase()+save.diff.slice(1),DIFF_ZH[save.diff]);
   for (const b of $('maps').children) b.classList.toggle('sel',+b.dataset.m===cfg.map);
@@ -1678,12 +1678,12 @@ function renderMenu(){
       (r.players.length<MAX_PEOPLE?'<div class="pl empty">'+(r.players.length<2?L('Nobody else yet. Send the invite link below.','还没有其他人。把下面的邀请链接发给朋友。')
         :L('Room for '+plural(MAX_PEOPLE-r.players.length,'more','more'),'还能再进 '+(MAX_PEOPLE-r.players.length)+' 人'))+'</div>':'');
     const field=L(plural(on,'person','people')+(r.cfg.bots?' + '+plural(r.cfg.bots,'computer nation','computer nations'):''),
-                  on+' 人'+(r.cfg.bots?' + '+r.cfg.bots+' 个电脑国家':''));
+                  on+' 人'+(r.cfg.bots?' + '+r.cfg.bots+' 个电脑势力':''));
     $('roomS').textContent=r.running && !r.playing ? L('A match is running. You are in the next one.','对局进行中。你会参加下一局。')
       : over ? (host ? L('Match over. Press Start for the next one.','对局结束。按“开始”进行下一局。') : L('Match over. Waiting for '+hn+' to start the next one.','对局结束。等待'+hn+'开始下一局。'))
       : r.running ? L('Match running.','对局进行中。') + (host ? L(' Start again to restart it for everyone.','再按一次“开始”可为所有人重新开局。') : '')
       : host ? (canStart(r) ? L('Pick the settings, then press Start: '+field+'.','选好设置后按“开始”：'+field+'。')
-                            : L('With no computer nations you need someone else here. Send them the invite link.','没有电脑国家时，房间里至少还要有一个人。把邀请链接发给他们。'))
+                            : L('With no computer nations you need someone else here. Send them the invite link.','没有电脑势力时，房间里至少还要有一个人。把邀请链接发给他们。'))
       : L('Waiting for '+hn+' to start: '+field+'.','等待'+hn+'开始：'+field+'。');
     $('pickN').textContent=host?'':L('Settings · chosen by '+hn,'设置 · 由'+hn+'选择'); show('pickN',!host);
     $('go').textContent=(r.running && !over ? L('Restart the match','重新开局') : L('Start','开始'))+' · '+field;
@@ -1725,7 +1725,7 @@ $('mkRoom').addEventListener('click',()=>{ if (!needName()) NET.post('mp/create'
 $('rooms').addEventListener('click',e=>{ const b=e.target.closest('button'); if (b && !needName()) NET.post('mp/join',{id:NET.id,room:b.dataset.r}); });
 $('go').addEventListener('click',()=>{
   if (needName()) return;
-  if (!canStart(NET.room)){ toast(L('Needs a second player, or some computer nations','需要第二位玩家，或加入电脑国家')); return; }
+  if (!canStart(NET.room)){ toast(L('Needs a second player, or some computer nations','需要第二位玩家，或加入电脑势力')); return; }
   NET.post('mp/start',{id:NET.id});
 });
 // copy the lobby's link. Pages on a plain http address have no clipboard API, so fall back to the old way
@@ -1848,13 +1848,13 @@ const HELP=[
   ['Tap land','Send troops there. Across water they go by boat. Boats keep to the sea: they cross a river, but do not sail along one.',
    '点击土地','派兵前往。隔着水时乘船前往。船只走海路：可以横渡河流，但不会沿河航行。'],
   ['Slider','Share of your troops each tap sends.','滑块','每次点击派出的兵力比例。'],
-  ['Hold on a nation','Ally, break an alliance, or force a boat.','长按一个国家','结盟、解除同盟，或强制乘船进攻。'],
+  ['Hold on a nation','Ally, break an alliance, or force a boat.','长按一个势力','结盟、解除同盟，或强制乘船进攻。'],
   ['🏗️','City, defence post, air defence or port: pick one, then tap your land.','🏗️','城市、防御哨所、防空或港口：选一个，然后点击你的领土。'],
   ['⚓','Port: goes on your coast (the sea or a big lake, not a river). It trades with other nations\' ports for gold while you are at peace, and your boats sail faster.',
-   '⚓','港口：建在你的海岸上（海或大湖，不能是河）。和平时期你可以借它与其他国家的港口通商，获得金币，你的船也会开得更快。'],
-  ['🚀','Missile or nuke: pick one, then tap another nation.','🚀','导弹或核弹：选一个，然后点击另一个国家。'],
+   '⚓','港口：建在你的海岸上（海或大湖，不能是河）。和平时期你可以借它与其他势力的港口通商，获得金币，你的船也会开得更快。'],
+  ['🚀','Missile or nuke: pick one, then tap another nation.','🚀','导弹或核弹：选一个，然后点击另一个势力。'],
   ['→ ✕','Tap one of your attacks to call it off.','→ ✕','点击你的某次进攻即可撤回。'],
-  ['Win','Be the last nation standing.','获胜','成为最后存活的国家。'],
+  ['Win','Be the last nation standing.','获胜','成为最后存活的势力。'],
 ];
 // text written into the page itself: [element id, English, Chinese, attribute (else the text)]
 const STATIC=[
@@ -1863,7 +1863,7 @@ const STATIC=[
   ['ratio','Attack ratio','进攻比例','aria-label'],['aBld','Build','建造','aria-label'],['aNuke','Missiles','导弹','aria-label'],['menuBtn','Menu','菜单','aria-label'],
   ['back','▶ Back to game','▶ 返回游戏'],['nm','Your name','你的名字','placeholder'],['nm','Your name','你的名字','aria-label'],
   ['mkRoom','Create lobby','创建房间'],['solo','Play alone','单人游戏'],['link','Invite link','邀请链接','aria-label'],['copy','Copy invite link','复制邀请链接'],
-  ['nbL','Computer nations','电脑国家'],['nb0','None','无'],['diffL','Difficulty','难度'],
+  ['nbL','Computer nations','电脑势力'],['nb0','None','无'],['diffL','Difficulty','难度'],
   ['go','Start','开始'],['play','Play','开始游戏'],['toMp','Multiplayer','多人游戏'],['online','Play online','在线游戏'],['helpBtn','How to play','玩法'],['leave','Leave lobby','离开房间'],
   ['addr','Server address','服务器地址','aria-label'],['joinGo','Join server','加入服务器','aria-label'],
   ['pauseT','Paused','已暂停'],['pResume','Resume','继续'],['pRestart','Restart','重新开始'],['pHelp','How to play','玩法'],['pMenu','Main menu','主菜单'],
