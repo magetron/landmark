@@ -1908,11 +1908,13 @@ function slice(){
 // between turns in a ten-second stretch was typically 210-380 ms on some phones and about 140 on another in the same
 // match. Played the moment they landed, each burst showed as a freeze and then a rush to catch up. So a device keeps
 // a few turns in hand, as many as its longest recent wait calls for (n.hold), and plays a little faster or slower to
-// stay there. A device that gets its turns steadily holds none, and plays as soon as they come, as before.
+// stay there. Even a device that gets its turns steadily keeps one in hand. Holding none, the phones in the
+// five-minute match of 29/11 (all on WebSockets) ran dry 136-272 times each, a short pause every time. The one turn
+// adds about 100 ms between a tap and what it does.
 function holdFor(gaps){
   if (gaps.length<10) return 1;
   const s=gaps.slice().sort((a,b)=>b-a), w=s[1];                // the second-longest of the last few seconds' waits
-  return within(Math.ceil((w-130)/100),0,4);                    // a wait up to 30 ms over is a frame or two: not worth a turn's delay
+  return within(Math.ceil((w-130)/100),1,4);                    // one turn covers a wait up to 230 ms; one more for each 100 ms over
 }
 function pump(dt){
   const n=NET, T=100/NET_SUB;
