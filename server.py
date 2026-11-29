@@ -14,14 +14,18 @@ drops (phone asleep, browser in the background, page reloaded) and it comes back
 place in the lobby, and if a match is running it is sent the start and every action so far,
 so it replays up to now.
 
-Standard library only. Messages to the browser travel as Server-Sent Events; messages from
-the browser are small POSTs.
+Standard library only. Each device keeps one WebSocket open, which carries messages both ways.
+A browser that cannot open one falls back to Server-Sent Events down and a small POST for each
+request up.
 """
+import base64
+import hashlib
 import json
 import os
 import queue
 import random
 import socket
+import struct
 import sys
 import threading
 import time
@@ -165,6 +169,104 @@ def housekeeping():
                 push_state()
 
 
+def handle(cid, what, body):
+    """One request from a device, by POST or over its WebSocket. Returns an HTTP status: 200, or why not."""
+    with lock:
+        c = clients.get(cid)
+        if c is None:
+            return 403
+        r = rooms.get(c["room"])
+        host = bool(r and r["host"] == cid)
+        if what == "act":
+            it = body.get("it")
+            g = r["game"] if r else None
+            if g and isinstance(it, dict) and cid in g["slots"]:
+                if it.get("k") == "hash":
+                    Handler.check_hash(g, cid, it)
+                else:
+                    g["pending"].append([g["slots"][cid], it])
+            return 200
+        if what == "name":
+            c["name"] = clean(body.get("name", ""))
+        elif what == "create":
+            leave_room(cid)
+            code = next(k for k in iter(lambda: "".join(random.choice(LETTERS) for _ in range(4)), None) if k not in rooms)
+            rooms[code] = {"host": cid, "members": [cid], "game": None, "idle": None,
+                           "cfg": Handler.cfg(body, {"map": 0, "diff": "easy", "bots": 6})}
+            c["room"] = code
+        elif what == "join":
+            code = str(body.get("room", "")).upper()
+            target = rooms.get(code)
+            if target is None or (cid not in target["members"] and len(target["members"]) >= MAX_PLAYERS):
+                return 409
+            if c["room"] != code:
+                leave_room(cid)
+                target["members"].append(cid)
+                c["room"] = code
+        elif what == "leave":
+            leave_room(cid)
+        elif what == "cfg":
+            if host:
+                r["cfg"] = Handler.cfg(body, r["cfg"])
+        elif what == "start":
+            seats = [m for m in r["members"] if online(m)][:MAX_PLAYERS] if host else []
+            if host and (r["cfg"]["bots"] > 0 or len(seats) >= 2):     # with no computer nations, at least two people
+                start = {"t": "start", "seed": random.getrandbits(31), **r["cfg"],
+                         "players": [{"id": m, "name": clients[m]["name"]} for m in seats]}
+                r["game"] = {"turn": 0, "pending": [], "hashes": {}, "acts": {}, "start": start,
+                             "slots": {m: i + 1 for i, m in enumerate(seats)}}
+                for m in seats:
+                    send(m, start)
+        elif what == "stop":
+            if host and r["game"]:
+                for m in r["members"]:
+                    send(m, {"t": "stop"})
+                r["game"] = None
+        else:
+            return 404
+        push_state()
+    return 200
+
+
+# RFC 6455's fixed string for the handshake. Its example: key dGhlIHNhbXBsZSBub25jZQ== gives s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
+WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+
+def ws_read(f):
+    """The next text message a browser sent on a WebSocket, or None once it closes. Browsers mask what they send,
+    and send the small messages here in one frame each."""
+    while True:
+        h = f.read(2)
+        if len(h) < 2:
+            return None
+        op, n = h[0] & 0x0F, h[1] & 0x7F
+        if n == 126:
+            n = struct.unpack(">H", f.read(2))[0]
+        elif n == 127:
+            n = struct.unpack(">Q", f.read(8))[0]
+        if n > 65536:
+            return None
+        mask = f.read(4) if h[1] & 0x80 else b"\0\0\0\0"
+        data = bytes(b ^ mask[i & 3] for i, b in enumerate(f.read(n)))
+        if op == 8:                               # close
+            return None
+        if op in (0, 1, 2):
+            return data.decode("utf-8", "replace")
+        # a ping or pong: nothing to do
+
+
+def ws_frame(data):
+    """One unmasked text frame, as a server sends."""
+    n = len(data)
+    if n < 126:
+        head = bytes([0x81, n])
+    elif n < 65536:
+        head = bytes([0x81, 126]) + struct.pack(">H", n)
+    else:
+        head = bytes([0x81, 127]) + struct.pack(">Q", n)
+    return head + data
+
+
 class Handler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     disable_nagle_algorithm = True      # send each small message at once; batching them made turns arrive in clumps
@@ -190,15 +292,21 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
         if url.path.endswith("/mp/ping"):
-            return self.reply({"landmark": True, "v": VERSION})
-        if url.path.endswith("/mp/events"):
+            return self.reply({"landmark": True, "v": VERSION, "ws": True})
+        if url.path.endswith(("/mp/events", "/mp/ws")):
             qs = parse_qs(url.query)
-            return self.events(qs.get("name", [""])[0], qs.get("key", [""])[0][:40])
+            name, key = qs.get("name", [""])[0], qs.get("key", [""])[0][:40]
+            if url.path.endswith("/mp/ws"):
+                return self.websocket(name, key)
+            return self.events(name, key)
         if url.path.endswith((".py", ".log")):
             return self.send_error(404)
         return super().do_GET()
 
-    def events(self, name, key):
+    @staticmethod
+    def connect(name, key):
+        """A device opens its line: find it by its key (or make it new), retire any older line it had, greet it, and
+        if it holds a seat in a running match send the start and every turn so far. Returns its id and queue."""
         global next_id
         q = queue.Queue()
         with lock:
@@ -223,6 +331,29 @@ class Handler(SimpleHTTPRequestHandler):
                 send(cid, g["start"])
                 send(cid, {"t": "catchup", "n": g["turn"], "acts": g["acts"]})
             push_state()
+        return cid, q
+
+    @staticmethod
+    def disconnect(cid, q):
+        with lock:
+            c = clients.get(cid)
+            if c and c["q"] is q:                 # not replaced by a newer connection of the same device
+                c["q"] = None
+                c["off"] = time.monotonic()
+                push_state()
+
+    @staticmethod
+    def outgoing(q):
+        """What to send next on a line: a message, a heartbeat after 2 quiet seconds (so both ends notice a dead line
+        within seconds), or GONE."""
+        try:
+            return q.get(timeout=2)
+        except queue.Empty:
+            return '{"t":"k"}'
+
+    def events(self, name, key):
+        """The old line: Server-Sent Events down, a POST for each request up. Kept for a browser without WebSockets."""
+        cid, q = self.connect(name, key)
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Connection", "keep-alive")
@@ -231,10 +362,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             self.wfile.write(b"retry: 1000\n\n")
             while True:
-                try:
-                    data = q.get(timeout=2)
-                except queue.Empty:
-                    data = '{"t":"k"}'            # a heartbeat, so both ends notice a dead line within seconds
+                data = self.outgoing(q)
                 if data is GONE:
                     break
                 self.wfile.write(("data: " + data + "\n\n").encode())
@@ -242,12 +370,56 @@ class Handler(SimpleHTTPRequestHandler):
         except OSError:
             pass
         finally:
-            with lock:
-                c = clients.get(cid)
-                if c and c["q"] is q:             # not replaced by a newer connection of the same device
-                    c["q"] = None
-                    c["off"] = time.monotonic()
-                    push_state()
+            self.disconnect(cid, q)
+            self.close_connection = True
+
+    def websocket(self, name, key):
+        """One WebSocket carries both ways: messages down, and each request up as {"w": what, ...}. A thread reads
+        the requests while this one writes; when either end stops, the line closes."""
+        k = self.headers.get("Sec-WebSocket-Key", "")
+        if "websocket" not in self.headers.get("Upgrade", "").lower() or not k:
+            return self.send_error(400)
+        accept = base64.b64encode(hashlib.sha1((k + WS_GUID).encode()).digest()).decode()
+        self.send_response(101)
+        self.send_header("Upgrade", "websocket")
+        self.send_header("Connection", "Upgrade")
+        self.send_header("Sec-WebSocket-Accept", accept)
+        self.end_headers()
+        self.wfile.flush()
+        cid, q = self.connect(name, key)
+
+        def reader():
+            try:
+                while True:
+                    text = ws_read(self.rfile)
+                    if text is None:
+                        break
+                    try:
+                        body = json.loads(text)
+                    except ValueError:
+                        continue
+                    if isinstance(body, dict):
+                        what = str(body.get("w", ""))
+                        code = handle(cid, what, body)
+                        if code != 200:
+                            send(cid, {"t": "err", "w": what, "code": code})
+            except (OSError, ValueError):
+                pass
+            q.put(GONE)
+
+        threading.Thread(target=reader, daemon=True).start()
+        try:
+            while True:
+                data = self.outgoing(q)
+                if data is GONE:
+                    break
+                self.wfile.write(ws_frame(data.encode()))
+                self.wfile.flush()
+            self.wfile.write(bytes([0x88, 0]))             # close
+        except OSError:
+            pass
+        finally:
+            self.disconnect(cid, q)
             self.close_connection = True
 
     def do_POST(self):
@@ -269,61 +441,8 @@ class Handler(SimpleHTTPRequestHandler):
                     with open(PERF_LOG, "a", encoding="utf-8") as f:
                         f.write(line + "\n")
             return self.reply({"ok": True})
-        with lock:
-            c = clients.get(cid)
-            if c is None:
-                return self.reply({"ok": False}, 403)
-            r = rooms.get(c["room"])
-            host = bool(r and r["host"] == cid)
-            if what == "act":
-                it = body.get("it")
-                g = r["game"] if r else None
-                if g and isinstance(it, dict) and cid in g["slots"]:
-                    if it.get("k") == "hash":
-                        self.check_hash(g, cid, it)
-                    else:
-                        g["pending"].append([g["slots"][cid], it])
-                return self.reply({"ok": True})
-            if what == "name":
-                c["name"] = clean(body.get("name", ""))
-            elif what == "create":
-                leave_room(cid)
-                code = next(k for k in iter(lambda: "".join(random.choice(LETTERS) for _ in range(4)), None) if k not in rooms)
-                rooms[code] = {"host": cid, "members": [cid], "game": None, "idle": None,
-                               "cfg": self.cfg(body, {"map": 0, "diff": "easy", "bots": 6})}
-                c["room"] = code
-            elif what == "join":
-                code = str(body.get("room", "")).upper()
-                target = rooms.get(code)
-                if target is None or (cid not in target["members"] and len(target["members"]) >= MAX_PLAYERS):
-                    return self.reply({"ok": False}, 409)
-                if c["room"] != code:
-                    leave_room(cid)
-                    target["members"].append(cid)
-                    c["room"] = code
-            elif what == "leave":
-                leave_room(cid)
-            elif what == "cfg":
-                if host:
-                    r["cfg"] = self.cfg(body, r["cfg"])
-            elif what == "start":
-                seats = [m for m in r["members"] if online(m)][:MAX_PLAYERS] if host else []
-                if host and (r["cfg"]["bots"] > 0 or len(seats) >= 2):     # with no computer nations, at least two people
-                    start = {"t": "start", "seed": random.getrandbits(31), **r["cfg"],
-                             "players": [{"id": m, "name": clients[m]["name"]} for m in seats]}
-                    r["game"] = {"turn": 0, "pending": [], "hashes": {}, "acts": {}, "start": start,
-                                 "slots": {m: i + 1 for i, m in enumerate(seats)}}
-                    for m in seats:
-                        send(m, start)
-            elif what == "stop":
-                if host and r["game"]:
-                    for m in r["members"]:
-                        send(m, {"t": "stop"})
-                    r["game"] = None
-            else:
-                return self.reply({"ok": False}, 404)
-            push_state()
-        self.reply({"ok": True})
+        code = handle(cid, what, body)
+        self.reply({"ok": code == 200}, code)
 
     @staticmethod
     def cfg(body, old):

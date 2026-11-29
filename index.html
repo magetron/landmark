@@ -79,7 +79,7 @@ p{margin:6px 0;color:#b9c6d6}
 /* the Play button stays at the foot of the screen while the maps scroll under it */
 #foot{position:sticky;bottom:-18px;margin:0 -18px -18px;padding:10px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#1c202600,#1c2026 30%)}
 #foot .big{margin-top:6px}
-#links{display:flex;gap:8px}#links button{flex:1}
+#links{display:flex;gap:8px}#links button{flex:1}#links #langBtn{flex:0 0 auto;width:auto;padding:11px 12px}
 #back{margin:6px 0 4px}
 #pause .card{max-width:320px}
 #stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:12px 0 4px}
@@ -109,6 +109,7 @@ p{margin:6px 0;color:#b9c6d6}
 .pl.empty{background:none;border-style:dashed;color:#8f9cab;font-weight:400;font-size:13px}
 #go{margin:8px 0 12px}#go.off{background:#4a4f57;border-color:#4a4f57;color:#c9ced6}
 #inv{margin:8px 0}#inv button{padding:10px 12px;white-space:nowrap;font-weight:700}
+#toLan{margin-top:0;padding:10px 12px;font-size:13px;line-height:1.4}#toLan b{color:#ffd23f}#toLan small{display:block;font-size:11px;color:#8f9cab}
 #link{flex:1;min-width:0;font:inherit;font-size:16px;color:#b9c6d6;background:#2a313b;border:1px solid #fff2;border-radius:10px;padding:9px 10px;user-select:text;-webkit-user-select:text}
 #room{margin-top:14px}#roomT{font-weight:700;font-size:20px}#roomT small{font-size:13px;font-weight:600;color:#b9c6d6;margin-left:6px}
 #roomS{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#ffd23f1c;border:1px solid #ffd23f55;color:#fff;font-size:14px;font-weight:600}
@@ -162,16 +163,17 @@ dl{text-align:left;margin:10px 0}dt{font-weight:700;margin-top:8px}dd{margin:0;c
     <p class="lab" id="whoN"></p>
     <div id="who"></div>
     <div class="row" id="inv"><input id="link" readonly aria-label="Invite link"><button id="copy">Copy invite link</button></div>
+    <button class="plain hidden" id="toLan">On the same Wi-Fi as the server? <b>Switch to the local address</b><small>Smoother than through the internet. If it does not load, go back.</small></button>
   </div>
   <div id="pick">
     <p class="lab hidden" id="pickN"></p>
     <div id="opts">
-      <p class="lab">Computer nations</p>
+      <p class="lab" id="nbL">Computer nations</p>
       <div class="seg" id="nb">
         <button data-n="0" id="nb0">None</button><button data-n="3">3</button><button data-n="6">6</button><button data-n="9">9</button><button data-n="12">12</button>
       </div>
       <div id="diffBox">
-        <p class="lab">Difficulty</p>
+        <p class="lab" id="diffL">Difficulty</p>
         <div class="seg" id="diff">
           <button data-d="easy">Easy</button><button data-d="normal">Normal</button><button data-d="hard">Hard</button>
         </div>
@@ -184,8 +186,8 @@ dl{text-align:left;margin:10px 0}dt{font-weight:700;margin-top:8px}dd{margin:0;c
   <div id="foot">
     <button class="big hidden" id="go">Start</button>
     <button class="big" id="play">Play</button>
-    <div id="links"><button class="plain hidden" id="toMp">Multiplayer</button><button class="plain hidden" id="online">Play online</button><button class="plain" id="helpBtn">How to play</button><button class="plain hidden" id="leave">Leave lobby</button></div>
-    <form id="join" class="hidden"><input id="addr" placeholder="landmark-server.patrickwu.uk" inputmode="url" autocomplete="off" autocapitalize="off" aria-label="Server address"><button aria-label="Join server">⇄</button></form>
+    <div id="links"><button class="plain hidden" id="toMp">Multiplayer</button><button class="plain hidden" id="online">Play online</button><button class="plain" id="helpBtn">How to play</button><button class="plain hidden" id="leave">Leave lobby</button><button class="plain" id="langBtn" lang="zh-CN">中文</button></div>
+    <form id="join" class="hidden"><input id="addr" placeholder="landmark-server.patrickwu.uk" inputmode="url" autocomplete="off" autocapitalize="off" aria-label="Server address"><button id="joinGo" aria-label="Join server">⇄</button></form>
     <div id="lan" class="hidden"></div>
   </div>
 </div></div>
@@ -225,6 +227,8 @@ const $ = id => document.getElementById(id);
 // third entry: which of OpenFront's scales to load. Country maps use the half-scale file, four times the tiles.
 const MAPS = [['world','World'],['europe','Europe'],['africa','Africa'],['asia','Asia'],['northamerica','North America'],['southamerica','South America'],
   ['china','China','map4x'],['unitedstates','United States','map4x'],['russia','Russia','map4x'],['indiansubcontinent','India','map4x'],['japan','Japan','map4x'],['britannia','Britain','map4x']];
+const MAPS_ZH = ['世界','欧洲','非洲','亚洲','北美洲','南美洲','中国','美国','俄罗斯','印度','日本','不列颠'];
+const mapName = mi => L(MAPS[mi][1],MAPS_ZH[mi]);
 const REF_LAND = 35509, BLK = 10, MIN_ISLE = 50, COLLAPSE = .004, DOMINANT = .7, SCRAP = .02;
 const built = [];
 
@@ -390,7 +394,7 @@ const MAG=[80,100,120], TCOST=[16.5,20,25];        // plains, highland, mountain
 const POST_MAG=5, POST_SPEED=3, POST_R=8, CITY_TROOPS=250000;
 // weapons bought with gold: price, blast radius in cells on the world map (wider on bigger maps), and the share
 // of its troops a nation loses per share of its land hit. Both fly MISSILE_V cells a tick.
-const ARMS=[{name:'Missile',ico:'🚀',cost:150000,r:10,kill:2},{name:'Nuke',ico:'☢️',cost:750000,r:26,kill:2}], MISSILE_V=6;
+const ARMS=[{name:'Missile',zh:'导弹',ico:'🚀',cost:150000,r:10,kill:2},{name:'Nuke',zh:'核弹',ico:'☢️',cost:750000,r:26,kill:2}], MISSILE_V=6;
 const WPN=10;                                  // armed: 1-4 a building, WPN and up a weapon
 // Fallout (after OpenFront's falloutDefenseModifier): land a blast empties stays fallout until someone takes it, and
 // taking it costs this many times the troops and the time: 5, less 2 times the share of the map's land in fallout
@@ -426,6 +430,23 @@ const save = (() => { try { return JSON.parse(localStorage.getItem('landmark.v1'
 save.diff = save.diff || 'easy'; save.wins = save.wins || {}; save.bots = save.bots || 6;
 if (!(save.map>=0 && save.map<MAPS.length)) save.map = 0;
 const persist = () => { try { localStorage.setItem('landmark.v1', JSON.stringify(save)); } catch(e){} };
+/* ---------- language ---------- */
+// English or Simplified Chinese, on each device separately: ?lang=zh (or en) in the address picks one and keeps it,
+// as does the 中文 / English button in the menu; with neither, a browser set to Chinese gets Chinese.
+// L(english, chinese) is the one on show. Nothing in a match depends on it, so players in one match may differ.
+{ const q=new URLSearchParams(location.search).get('lang'); if (q==='zh' || q==='en'){ save.lang=q; persist(); } }
+let LANG = save.lang || (/^zh/i.test(navigator.language||'') ? 'zh' : 'en');
+const L = (en,zh) => LANG==='zh' ? zh : en;
+const DIFF_ZH = {easy:'简单',normal:'普通',hard:'困难'};
+// Chinese names for the nations on the maps (maps/names-zh.json), fetched the first time Chinese is on show.
+// Until they arrive, and for any place missing from the file, the English name is shown.
+let PLACES=null, placesAsked=false;
+function loadPlaces(){ if (placesAsked) return; placesAsked=true; fetch('maps/names-zh.json').then(r=>r.json()).then(j=>{ PLACES=j; }).catch(()=>{ placesAsked=false; }); }
+// a computer nation's name is looked up each time it is shown, so switching language mid-match renames them too
+function placeName(P,map){
+  const en=P.name;
+  Object.defineProperty(P,'name',{enumerable:true,get:()=>LANG==='zh' && PLACES ? (PLACES[map] && PLACES[map][en]) || PLACES['*'][en] || en : en});
+}
 function mulberry32(a){ return () => { a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 
 function newGame(M, diff, seed, nbots, humans){
@@ -449,7 +470,7 @@ function newGame(M, diff, seed, nbots, humans){
     const x=n.c%M.W, y=(n.c/M.W)|0;
     const lim=Math.min(M.W,M.H)*gap; if (picked.some(s=>{ const dx=s%M.W-x, dy=((s/M.W)|0)-y; return dx*dx+dy*dy<lim*lim; })) continue;
     picked.push(n.c);
-    players.push(mk(players.length, n.name, {fl:FL[keys[picked.length%keys.length]], next:20+((rnd()*30)|0), warn:-999}));
+    const B=mk(players.length, n.name, {fl:FL[keys[picked.length%keys.length]], next:20+((rnd()*30)|0), warn:-999}); placeName(B,M.id); players.push(B);
   }
   G.n1 = players.length; G.rel = new Int16Array(G.n1*G.n1); G.ally = new Int32Array(G.n1*G.n1); G.cool = new Int32Array(G.n1*G.n1);
   G.adj = new Int32Array(G.n1*G.n1); G.cx = new Float64Array(G.n1); G.cy = new Float64Array(G.n1);
@@ -1070,7 +1091,7 @@ function tick(){
   const left=g.players.filter(P=>P.alive);
   if (left.length===1) finish(left[0].id===ME);
 }
-const modeOf = () => G.players.some(P=>P.fl) ? G.diff : 'no computer nations';
+const modeOf = () => G.players.some(P=>P.fl) ? L(G.diff,DIFF_ZH[G.diff]) : L('no computer nations','无电脑国家');
 function finish(won){
   const g=G; g.phase='over'; g.won=won;
   if (g.silent) return;
@@ -1097,14 +1118,14 @@ function endCard(won){
   const g=G, s=Math.round(g.tick/10), on=g.phase==='play', top=!won && !on ? g.players.find(P=>P.alive) : null;
   $('watch').classList.toggle('hidden',!on);
   $('again').style.display=g.mp?'none':''; $('again').className=on?'plain':'big';
-  $('change').textContent=g.mp?'Back to lobby':'Main menu';
-  $('endT').textContent=won?'Victory':on?'You are out':'Defeat';
-  $('endS').textContent=(top?'🏆 '+top.name+' won · ':'')+g.M.name+' · '+modeOf()+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  $('change').textContent=g.mp?L('Back to lobby','返回房间'):L('Main menu','主菜单');
+  $('endT').textContent=won?L('Victory','胜利'):on?L('You are out','你已出局'):L('Defeat','失败');
+  $('endS').textContent=(top?L('🏆 '+top.name+' won · ','🏆 '+top.name+'获胜 · '):'')+mapName(g.M.mi)+' · '+modeOf()+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   record();
   const me=g.players[ME], st=me.st, n=g.players.filter(P=>P.spawned).length, place=won?1:st.place||g.players.filter(P=>P.alive).length;
   const nth=k=>k+(k%10===1&&k%100!==11?'st':k%10===2&&k%100!==12?'nd':k%10===3&&k%100!==13?'rd':'th');
-  $('stats').innerHTML=[[nth(place)+' of '+n,'Place'],[st.peak&&st.peak<.001?'<0.1%':(100*st.peak).toFixed(1)+'%','Most land'],[st.kills,'Knocked out'],
-    [fmt(st.gold),'Gold earned'],[st.built,'Built'],['⛵'+st.boats+' 🚀'+st.fired,'Sent']].map(([v,l])=>'<div><b>'+v+'</b><span>'+l+'</span></div>').join('');
+  $('stats').innerHTML=[[L(nth(place)+' of '+n,place+' / '+n),L('Place','名次')],[st.peak&&st.peak<.001?'<0.1%':(100*st.peak).toFixed(1)+'%',L('Most land','最大领土')],[st.kills,L('Knocked out','消灭')],
+    [fmt(st.gold),L('Gold earned','获得金币')],[st.built,L('Built','建造')],['⛵'+st.boats+' 🚀'+st.fired,L('Sent','派出')]].map(([v,l])=>'<div><b>'+v+'</b><span>'+l+'</span></div>').join('');
   for (const id of ['chart','chartL']) $(id).style.display=g.hist.length<2?'none':'';
   setTimeout(()=>{ $('end').classList.remove('hidden'); chart(); },700);
 }
@@ -1164,9 +1185,9 @@ function doTap(p,c,f,byBoat){
     for (let k=0;k<4;k++){ const d=nbr(M,s,k); if (d<0) continue;
       if (M.water[d]){ const e=reach(M,s,k); if (e>=0 && owner[e]===p) touch=true; } else if (!M.land[d]) continue; else if (owner[d]===p) touch=true; else if (owner[d]===o && !mark[d]){ mark[d]=1; st.push(d); } } }
   if (!byBoat && (touch || byLand(p,c,o))){ order(p,o,amt); return; }
-  if (boatsOf(p)>=3){ if (p===ME) toast('⛵ 3 boats at sea already'); return; }
+  if (boatsOf(p)>=3){ if (p===ME) toast(L('⛵ 3 boats at sea already','⛵ 已有 3 艘船在海上')); return; }
   const path=routeNear(p, o ? d=>owner[d]===o : d=>mark[d]===1, c%M.W, (c/M.W)|0);
-  if (path) sail(P,path,amt); else if (p===ME) toast('⛵ No way there by sea');
+  if (path) sail(P,path,amt); else if (p===ME) toast(L('⛵ No way there by sea','⛵ 无法从海上到达'));
 }
 
 /* ---------- the player's tap ---------- */
@@ -1192,12 +1213,12 @@ function tapCell(c,byBoat){
   // something picked from a tray goes on the nearest spot that takes it; a tap where nothing fits says so and keeps it picked
   if (armed && armed<WPN){
     const d=spotNear(c,armed===4), b=BUILDS.find(x=>x.t===armed);
-    if (d<0){ toast(b.ico+(armed===4?' Tap your coast, not a river':' Tap your own land')); return; }
+    if (d<0){ toast(b.ico+(armed===4?L(' Tap your coast, not a river',' 请点击你的海岸，不能是河流'):L(' Tap your own land',' 请点击你自己的领土'))); return; }
     act({k:'build',c:d,t:armed}); arm(0); return;
   }
   if (armed){
     if (o>0 && o!==ME && !allied(ME,o)){ act({k:'nuke',c,w:armed-WPN}); arm(0); }
-    else toast(ARMS[armed-WPN].ico+' Aim at another nation');
+    else toast(ARMS[armed-WPN].ico+L(' Aim at another nation',' 请瞄准另一个国家'));
     return;
   }
   // while there is unclaimed land next to you a tap on your own land pushes into it; otherwise it does nothing.
@@ -1389,7 +1410,7 @@ function hud(){
   const rank=g.players.slice(1).filter(P=>P.alive||P.human).sort((a,b)=>b.tiles-a.tiles);
   const show=rank.slice(0,5); if (!show.includes(me)) show.push(me);
   $('top').innerHTML=show.map(P=>'<span class="chip"><i style="background:'+COLS[P.id]+'"></i>'+(allied(ME,P.id)?'🤝 ':'')+P.name+' '+(100*P.tiles/g.M.total).toFixed(P.tiles*50<g.M.total?1:0)+'%</span>').join('')+
-    '<span class="chip">'+(g.mp && g.tick<SPAWN_T ? '⏱ '+Math.ceil((SPAWN_T-g.tick)/10) : rank.length+' left')+'</span>';
+    '<span class="chip">'+(g.mp && g.tick<SPAWN_T ? '⏱ '+Math.ceil((SPAWN_T-g.tick)/10) : L(rank.length+' left','剩余 '+rank.length))+'</span>';
   $('fill').style.width=Math.min(100,100*me.troops/cap)+'%';
   $('tr').textContent=wait?'':fmt(me.troops)+' / '+fmt(cap);
   $('gd').innerHTML=wait?'':'● '+fmt(me.gold)+'<i>+'+fmt((GOLD+GOLD_LAND*me.tiles/g.M.total)*10)+'/s</i>';
@@ -1406,7 +1427,7 @@ function hud(){
   const ko=me.spawned && !me.alive;
   for (const id of ['res','rv','rbox','aBld','aNuke']) $(id).classList.toggle('hidden',ko);
   $('spec').classList.toggle('hidden',!ko);
-  const out=g.attacks.filter(a=>a.from===ME && !a.dead).map(a=>'<button data-a="'+a.id+'">→ '+(g.players[a.to].name||'land')+' '+fmt(a.troops)+' ✕</button>');
+  const out=g.attacks.filter(a=>a.from===ME && !a.dead).map(a=>'<button data-a="'+a.id+'">→ '+(g.players[a.to].name||L('land','无主地'))+' '+fmt(a.troops)+' ✕</button>');
   const sea=boatsOf(ME); if (sea) out.push('⛵ '+sea);
   const inc=g.attacks.filter(a=>a.to===ME).map(a=>'<b>← '+g.players[a.from].name+' '+fmt(a.troops)+'</b>');
   const ah=inc.concat(out).join(' '); if (ah!==$('atk').dataset.h){ $('atk').dataset.h=ah; $('atk').innerHTML=ah; }
@@ -1553,8 +1574,9 @@ const clean = s => String(s||'').replace(/[<>&"']/g,'').trim().slice(0,14);
 const myName = () => clean(save.name);
 // The 🏗️ bar button opens a tray of buildings (1 city, 2 post, 3 air defence), the 🚀 one a tray of weapons
 // (4 missile, 5 nuke). Picking one arms it: the next tap places it on your own land, or fires at another nation's.
-const BUILDS=Object.assign([{t:1,ico:'▣',name:'City'},{t:2,ico:'◆',name:'Defence post'},{t:3,ico:'🛡️',name:'Air defence'},{t:4,ico:'⚓',name:'Port'}],{ico:'🏗️'});
-const WEAPONS=Object.assign(ARMS.map((a,i)=>({t:WPN+i,ico:a.ico,name:a.name})),{ico:ARMS[0].ico});
+const BUILDS=Object.assign([{t:1,ico:'▣',name:'City',zh:'城市'},{t:2,ico:'◆',name:'Defence post',zh:'防御哨所'},{t:3,ico:'🛡️',name:'Air defence',zh:'防空'},{t:4,ico:'⚓',name:'Port',zh:'港口'}],{ico:'🏗️'});
+const WEAPONS=Object.assign(ARMS.map((a,i)=>({t:WPN+i,ico:a.ico,name:a.name,zh:a.zh})),{ico:ARMS[0].ico});
+const itemName = x => L(x.name,x.zh);
 let trayOf='';                                // the bar button whose tray is open
 const priceOf = (t,P) => t===1 ? cityCost(P) : t===2 ? fortCost(P) : t===3 ? samCost(P) : t===4 ? portCost(P) : ARMS[t-WPN].cost;
 function arm(t){ const me=G.players[ME]; armed=(!t || armed===t || me.gold<priceOf(t,me))?0:t; hud(); }
@@ -1590,24 +1612,26 @@ function longPress(x,y){
 // a name is needed before anything else; say so where the player is looking
 function needName(){
   if (myName()) return false;
-  $('nm').classList.add('need'); $('nm').scrollIntoView({block:'center'}); $('nm').focus(); toast('Enter your name first');
+  $('nm').classList.add('need'); $('nm').scrollIntoView({block:'center'}); $('nm').focus(); toast(L('Enter your name first','请先输入你的名字'));
   return true;
 }
 async function start(mi){                     // a game on this device alone
   if (needName()) return;
   ME=1;
-  let M; try { M=await loadMap(mi); } catch(e){ toast('Map did not load'); return; }
+  let M; try { M=await loadMap(mi); } catch(e){ toast(L('Map did not load','地图加载失败')); return; }
   newGame(M,save.diff,null,null,[myName()]); fit(); paused=true; acc=0; armed=0; closePop();
   for (const id of ['menu','end','help','pause']) $(id).classList.add('hidden');
 }
 // which menu this is: alone, choosing a lobby, or inside one
 const menuMode = () => !NET || NET.solo ? 'solo' : NET.room ? 'room' : 'entry';
-const DIFF_NOTE={easy:'Nations are slow, and mostly leave you be.',normal:'Nations are quicker, and will come for you.',hard:'Nations are fast and strong, and all of them will come for you.'};
+const DIFF_NOTE={easy:['Nations are slow, and mostly leave you be.','电脑国家行动慢，大多不会来打你。'],
+  normal:['Nations are quicker, and will come for you.','电脑国家行动更快，会来打你。'],
+  hard:['Nations are fast and strong, and all of them will come for you.','电脑国家又快又强，全都会来打你。']};
 // a match is on that the menu can go back to
 const live = () => !!G && G.phase!=='over' && (!G.mp || (!!NET && NET.ready));
 function buildMenu(){
   if (!G) $('bar').style.display='none';                  // no match yet: no toolbar behind the menu
-  $('maps').innerHTML=MAPS.map((m,i)=>'<button data-m="'+i+'" style="background-image:url(maps/'+m[0]+'/thumbnail.webp)"><span>'+m[1]+(save.wins[m[0]+'/'+save.diff]?' ★':'')+'</span></button>').join('');
+  $('maps').innerHTML=MAPS.map((m,i)=>'<button data-m="'+i+'" style="background-image:url(maps/'+m[0]+'/thumbnail.webp)"><span>'+mapName(i)+(save.wins[m[0]+'/'+save.diff]?' ★':'')+'</span></button>').join('');
   if (document.activeElement!==$('nm')) $('nm').value=save.name||'';
   renderMenu();
 }
@@ -1625,51 +1649,63 @@ function renderMenu(){
   const cfg=mode==='room' ? r.cfg : {map:save.map,diff:save.diff,bots:save.bots};
   // "None" is for matches between people; alone there would be nobody to play against
   show('nb0',mode==='room'); show('diffBox',cfg.bots>0);
-  $('diffN').textContent=cfg.bots>0 ? DIFF_NOTE[cfg.diff]||'' : 'No computer nations: only the people in this lobby.';
-  $('mapN').textContent='Map · '+MAPS[cfg.map][1];
-  if (mode==='solo') $('play').textContent='Play · '+MAPS[save.map][1]+' · '+save.diff[0].toUpperCase()+save.diff.slice(1);
+  $('diffN').textContent=cfg.bots>0 ? (DIFF_NOTE[cfg.diff] ? L(...DIFF_NOTE[cfg.diff]) : '') : L('No computer nations: only the people in this lobby.','无电脑国家：只有本房间里的玩家。');
+  $('mapN').textContent=L('Map · ','地图 · ')+mapName(cfg.map);
+  if (mode==='solo') $('play').textContent=L('Play · ','开始 · ')+mapName(save.map)+' · '+L(save.diff[0].toUpperCase()+save.diff.slice(1),DIFF_ZH[save.diff]);
   for (const b of $('maps').children) b.classList.toggle('sel',+b.dataset.m===cfg.map);
   for (const b of $('diff').children) b.classList.toggle('on',b.dataset.d===cfg.diff);
   for (const b of $('nb').children) b.classList.toggle('on',+b.dataset.n===cfg.bots);
   $('nm').classList.toggle('need',!myName());
   const here=location.protocol==='https:' ? location.origin : 'http://'+(NET && NET.lan);    // through the tunnel, share its address, not the LAN one
-  if (NET) $('lan').innerHTML='Others join at <b>'+here+'</b>';
+  if (NET) $('lan').innerHTML=L('Others join at <b>'+here+'</b>','其他人可在 <b>'+here+'</b> 加入');
   if (mode==='entry'){
     // a lobby waiting for players is the first thing here, so a friend joins it rather than making their own
-    const open=NET.rooms.filter(q=>!q.running), busy=NET.rooms.filter(q=>q.running), btn=(q,c)=>'<button data-r="'+q.code+'"'+(c?' class="'+c+'"':'')+'>'+
-      (c?'':'Join ')+(clean(q.host)||'?')+'’s lobby<small>'+plural(q.n,'player','players')+' in it'+(c?' · match running, join for the next one':'')+'</small></button>';
-    $('rooms').innerHTML=(NET.rooms.length?'<p class="lab">Join a friend</p>':'')+open.map(q=>btn(q,'')).join('')+busy.map(q=>btn(q,'busy')).join('')+
-      (NET.rooms.length?'<p class="lab">Or</p>':'');
+    const open=NET.rooms.filter(q=>!q.running), busy=NET.rooms.filter(q=>q.running), btn=(q,c)=>{ const h=clean(q.host)||'?'; return '<button data-r="'+q.code+'"'+(c?' class="'+c+'"':'')+'>'+
+      L((c?'':'Join ')+h+'’s lobby',(c?'':'加入')+h+'的房间')+'<small>'+
+      L(plural(q.n,'player','players')+' in it'+(c?' · match running, join for the next one':''),q.n+' 名玩家'+(c?' · 对局进行中，可加入下一局':''))+'</small></button>'; };
+    $('rooms').innerHTML=(NET.rooms.length?'<p class="lab">'+L('Join a friend','加入朋友的房间')+'</p>':'')+open.map(q=>btn(q,'')).join('')+busy.map(q=>btn(q,'busy')).join('')+
+      (NET.rooms.length?'<p class="lab">'+L('Or','或者')+'</p>':'');
     $('mkRoom').className=open.length?'plain':'big';
-    $('mkRoom').textContent=open.length?'Create a new lobby':'Create lobby';
+    $('mkRoom').textContent=open.length?L('Create a new lobby','创建新房间'):L('Create lobby','创建房间');
   }
   if (mode==='room'){
     const hostP=r.players.find(q=>q.id===r.host), hn=clean(hostP && hostP.name)||'?', on=r.players.filter(q=>q.on).length;
     const over=r.running && r.playing && !!G && G.mp && G.phase==='over';             // my copy of the match has ended
-    $('roomT').innerHTML=hn+'’s lobby<small>code '+r.code+'</small>';
-    $('whoN').textContent='Players · '+r.players.length+' of '+MAX_PEOPLE;
+    $('roomT').innerHTML=L(hn+'’s lobby<small>code '+r.code+'</small>',hn+'的房间<small>房间号 '+r.code+'</small>');
+    $('whoN').textContent=L('Players · '+r.players.length+' of '+MAX_PEOPLE,'玩家 · '+r.players.length+' / '+MAX_PEOPLE);
     $('who').innerHTML=r.players.map((q,i)=>'<div class="pl'+(q.on?'':' off')+'"><i style="background:'+COLS[i+1]+'"></i><span>'+(clean(q.name)||'…')+'</span>'+
-      (q.id===NET.id?'<em class="me">you</em>':'')+(q.id===r.host?'<em>host</em>':'')+(q.on?'':'<em class="gone">offline</em>')+'</div>').join('')+
-      (r.players.length<MAX_PEOPLE?'<div class="pl empty">'+(r.players.length<2?'Nobody else yet. Send the invite link below.':'Room for '+plural(MAX_PEOPLE-r.players.length,'more','more'))+'</div>':'');
-    const people=plural(on,'person','people'), field=people+(r.cfg.bots?' + '+plural(r.cfg.bots,'computer nation','computer nations'):'');
-    $('roomS').textContent=r.running && !r.playing ? 'A match is running. You are in the next one.'
-      : over ? (host ? 'Match over. Press Start for the next one.' : 'Match over. Waiting for '+hn+' to start the next one.')
-      : r.running ? 'Match running.' + (host ? ' Start again to restart it for everyone.' : '')
-      : host ? (canStart(r) ? 'Pick the settings, then press Start: '+field+'.' : 'With no computer nations you need someone else here. Send them the invite link.')
-      : 'Waiting for '+hn+' to start: '+field+'.';
-    $('pickN').textContent=host?'':'Settings · chosen by '+hn; show('pickN',!host);
-    $('go').textContent=(r.running && !over ? 'Restart the match' : 'Start')+' · '+field;
+      (q.id===NET.id?'<em class="me">'+L('you','你')+'</em>':'')+(q.id===r.host?'<em>'+L('host','房主')+'</em>':'')+(q.on?'':'<em class="gone">'+L('offline','离线')+'</em>')+'</div>').join('')+
+      (r.players.length<MAX_PEOPLE?'<div class="pl empty">'+(r.players.length<2?L('Nobody else yet. Send the invite link below.','还没有其他人。把下面的邀请链接发给朋友。')
+        :L('Room for '+plural(MAX_PEOPLE-r.players.length,'more','more'),'还能再进 '+(MAX_PEOPLE-r.players.length)+' 人'))+'</div>':'');
+    const field=L(plural(on,'person','people')+(r.cfg.bots?' + '+plural(r.cfg.bots,'computer nation','computer nations'):''),
+                  on+' 人'+(r.cfg.bots?' + '+r.cfg.bots+' 个电脑国家':''));
+    $('roomS').textContent=r.running && !r.playing ? L('A match is running. You are in the next one.','对局进行中。你会参加下一局。')
+      : over ? (host ? L('Match over. Press Start for the next one.','对局结束。按“开始”进行下一局。') : L('Match over. Waiting for '+hn+' to start the next one.','对局结束。等待'+hn+'开始下一局。'))
+      : r.running ? L('Match running.','对局进行中。') + (host ? L(' Start again to restart it for everyone.','再按一次“开始”可为所有人重新开局。') : '')
+      : host ? (canStart(r) ? L('Pick the settings, then press Start: '+field+'.','选好设置后按“开始”：'+field+'。')
+                            : L('With no computer nations you need someone else here. Send them the invite link.','没有电脑国家时，房间里至少还要有一个人。把邀请链接发给他们。'))
+      : L('Waiting for '+hn+' to start: '+field+'.','等待'+hn+'开始：'+field+'。');
+    $('pickN').textContent=host?'':L('Settings · chosen by '+hn,'设置 · 由'+hn+'选择'); show('pickN',!host);
+    $('go').textContent=(r.running && !over ? L('Restart the match','重新开局') : L('Start','开始'))+' · '+field;
     $('go').classList.toggle('off',!canStart(r));
     $('link').value=here+'/?room='+r.code;
+    // through the tunnel, offer the server's address on the local network: not mid-match, where moving would lose the seat
+    show('toLan',location.protocol==='https:' && !!NET.lan && !(r.running && r.playing && live()));
   }
+  if (mode!=='room') show('toLan',false);
 }
+// to the same lobby at the server's local address, taking my name and language along (each address keeps its own saved settings)
+$('toLan').addEventListener('click',()=>{
+  const r=NET.room; if (!r || !NET.lan) return;
+  location.href='http://'+NET.lan+'/?room='+r.code+'&lang='+LANG+'&name='+encodeURIComponent(myName());
+});
 // someone came into my lobby or went: say so while the lobby is on screen
 let roomWas=null;
 function roomNews(r){
   const was=roomWas; roomWas=r ? {code:r.code,who:r.players.map(q=>[q.id,clean(q.name)])} : null;
   if (!r || !was || was.code!==r.code || $('menu').classList.contains('hidden')) return;
-  for (const q of r.players) if (q.id!==NET.id && !was.who.some(w=>w[0]===q.id)) toast('👋 '+(clean(q.name)||'Someone')+' joined');
-  for (const [id,nm] of was.who) if (!r.players.some(q=>q.id===id)) toast((nm||'Someone')+' left');
+  for (const q of r.players) if (q.id!==NET.id && !was.who.some(w=>w[0]===q.id)) toast('👋 '+(clean(q.name)||L('Someone','有人'))+L(' joined',' 加入了'));
+  for (const [id,nm] of was.who) if (!r.players.some(q=>q.id===id)) toast((nm||L('Someone','有人'))+L(' left',' 离开了'));
 }
 // arrived by an invite link: join that lobby as soon as there is a name to join with
 function joinWanted(){ if (NET && NET.want && NET.id && myName() && !NET.room){ NET.post('mp/join',{id:NET.id,room:NET.want}); NET.want=''; } }
@@ -1689,7 +1725,7 @@ $('mkRoom').addEventListener('click',()=>{ if (!needName()) NET.post('mp/create'
 $('rooms').addEventListener('click',e=>{ const b=e.target.closest('button'); if (b && !needName()) NET.post('mp/join',{id:NET.id,room:b.dataset.r}); });
 $('go').addEventListener('click',()=>{
   if (needName()) return;
-  if (!canStart(NET.room)){ toast('Needs a second player, or some computer nations'); return; }
+  if (!canStart(NET.room)){ toast(L('Needs a second player, or some computer nations','需要第二位玩家，或加入电脑国家')); return; }
   NET.post('mp/start',{id:NET.id});
 });
 // copy the lobby's link. Pages on a plain http address have no clipboard API, so fall back to the old way
@@ -1697,7 +1733,7 @@ $('copy').addEventListener('click',async()=>{
   const el=$('link'), text=el.value; let ok=false;
   try { if (navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(text); ok=true; } } catch(e){}
   if (!ok){ el.focus(); el.select(); el.setSelectionRange(0,text.length); try { ok=document.execCommand('copy'); } catch(e){} }
-  toast(ok ? 'Invite link copied' : 'Select the link and copy it');
+  toast(ok ? L('Invite link copied','邀请链接已复制') : L('Select the link and copy it','请选中链接后复制'));
 });
 $('link').addEventListener('focus',()=>$('link').select());
 $('leave').addEventListener('click',()=>{ NET.post('mp/leave',{id:NET.id}); netDrop(); });
@@ -1735,7 +1771,7 @@ for (const [id,list] of [['aBld',BUILDS],['aNuke',WEAPONS]]) $(id).addEventListe
   if (list.some(x=>x.t===armed)){ arm(armed); return; }
   if (was===id) return;
   trayOf=id; const e=$('tray');
-  e.innerHTML=list.map(x=>'<button data-t="'+x.t+'" aria-label="'+x.name+'"><b>'+x.ico+'</b><span></span></button>').join('');
+  e.innerHTML=list.map(x=>'<button data-t="'+x.t+'" aria-label="'+itemName(x)+'"><b>'+x.ico+'</b><span></span></button>').join('');
   e.classList.remove('hidden'); hud(); placeTray();
 });
 function placeTray(){
@@ -1748,12 +1784,12 @@ function placeTray(){
 $('tray').addEventListener('click',e=>{
   const b=e.target.closest('button') || nearest([...$('tray').children],e.clientX,e.clientY,40); if (!b) return;
   const t=+b.dataset.t, me=G.players[ME], c=priceOf(t,me), x=BUILDS.concat(WEAPONS).find(x=>x.t===t);
-  if (me.gold<c){ toast(x.ico+' '+x.name+' needs ● '+fmt(c)); return; }
+  if (me.gold<c){ toast(x.ico+' '+L(x.name+' needs ● ',x.zh+'需要 ● ')+fmt(c)); return; }
   closePop(); arm(t);
 });
 // a greyed-out button says why instead of doing nothing
-$('nAlly').addEventListener('click',()=>{ const o=natWho; if ($('nAlly').classList.contains('off')){ toast('🤝 Asked '+G.players[o].name+' a moment ago'); return; } if (o>0 && o!==ME && G.players[o].alive) act(allied(ME,o)?{k:'break',q:o}:{k:'req',q:o}); closePop(); });
-$('nBoat').addEventListener('click',()=>{ if ($('nBoat').classList.contains('off')){ toast('⛵ '+G.players[natWho].name+' is your ally'); return; } const o=natWho, c=o>0 && natCell>=0 ? cellOf(o,natCell) : -1; closePop(); if (c>=0) tapCell(c,true); });
+$('nAlly').addEventListener('click',()=>{ const o=natWho; if ($('nAlly').classList.contains('off')){ toast(L('🤝 Asked '+G.players[o].name+' a moment ago','🤝 刚刚已向'+G.players[o].name+'提出结盟')); return; } if (o>0 && o!==ME && G.players[o].alive) act(allied(ME,o)?{k:'break',q:o}:{k:'req',q:o}); closePop(); });
+$('nBoat').addEventListener('click',()=>{ if ($('nBoat').classList.contains('off')){ toast('⛵ '+G.players[natWho].name+L(' is your ally','是你的盟友')); return; } const o=natWho, c=o>0 && natCell>=0 ? cellOf(o,natCell) : -1; closePop(); if (c>=0) tapCell(c,true); });
 // the request pops up where the finger may already be going: presses in its first moment do not answer it
 function answer(k){ if (performance.now()-askAt<700) return; const a=G.players[ME].asks.find(a=>a.from===askFrom); if (!a) return; answered[a.from]=a.until; act({k,q:a.from}); hud(); }
 $('askY').addEventListener('click',()=>answer('yes'));
@@ -1772,16 +1808,18 @@ $('speed').addEventListener('click',()=>{ speed=speed===1?2:speed===2?4:1; $('sp
 $('menuBtn').addEventListener('click',()=>{
   if (!G.mp) paused=true; closePop();
   const s=Math.round(G.tick/10), me=G.players[ME];
-  $('pauseT').textContent=G.mp?'Menu':'Paused';
-  $('pauseS').textContent=G.M.name+' · '+modeOf()+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+(!me.spawned?'':me.alive?' · '+(100*me.tiles/G.M.total).toFixed(1)+'% of the land':' · you are out, watching');
+  $('pauseT').textContent=G.mp?L('Menu','菜单'):L('Paused','已暂停');
+  const share=(100*me.tiles/G.M.total).toFixed(1);
+  $('pauseS').textContent=mapName(G.M.mi)+' · '+modeOf()+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+
+    (!me.spawned?'':me.alive?L(' · '+share+'% of the land',' · 领土 '+share+'%'):L(' · you are out, watching',' · 你已出局，正在观战'));
   $('pRestart').classList.toggle('hidden',G.mp); sure(0);
-  $('pMenu').textContent=G.mp?'Lobby':'Main menu';
+  $('pMenu').textContent=G.mp?L('Lobby','房间'):L('Main menu','主菜单');
   $('pause').classList.remove('hidden');
 });
 function resume(){ for (const id of ['pause','menu']) $(id).classList.add('hidden'); paused=!(G && G.phase==='play'); }
 // Restart throws the match away, so it asks for a second press
 let sureT=0;
-function sure(on){ clearTimeout(sureT); $('pRestart').textContent=on?'Tap again to restart':'Restart'; $('pRestart').classList.toggle('on',!!on); if (on) sureT=setTimeout(()=>sure(0),3000); }
+function sure(on){ clearTimeout(sureT); $('pRestart').textContent=on?L('Tap again to restart','再点一次重新开始'):L('Restart','重新开始'); $('pRestart').classList.toggle('on',!!on); if (on) sureT=setTimeout(()=>sure(0),3000); }
 $('pResume').addEventListener('click',resume);
 $('pRestart').addEventListener('click',()=>{ if (!$('pRestart').classList.contains('on')){ sure(1); return; } sure(0); start(G.M.mi); });
 $('pHelp').addEventListener('click',()=>$('help').classList.remove('hidden'));
@@ -1806,16 +1844,45 @@ $('back').addEventListener('click',resume);
 $('helpBtn').addEventListener('click',()=>$('help').classList.remove('hidden')); $('helpOk').addEventListener('click',()=>$('help').classList.add('hidden'));
 $('watch').addEventListener('click',()=>{ $('end').classList.add('hidden'); if (!G.mp) paused=G.phase!=='play'; });
 $('again').addEventListener('click',()=>start(G.M.mi)); $('change').addEventListener('click',()=>{ $('end').classList.add('hidden'); buildMenu(); $('menu').classList.remove('hidden'); });
-$('flav').innerHTML=[
-  ['Tap land','Send troops there. Across water they go by boat. Boats keep to the sea: they cross a river, but do not sail along one.'],
-  ['Slider','Share of your troops each tap sends.'],
-  ['Hold on a nation','Ally, break an alliance, or force a boat.'],
-  ['🏗️','City, defence post, air defence or port: pick one, then tap your land.'],
-  ['⚓','Port: goes on your coast (the sea or a big lake, not a river). It trades with other nations\' ports for gold while you are at peace, and your boats sail faster.'],
-  ['🚀','Missile or nuke: pick one, then tap another nation.'],
-  ['→ ✕','Tap one of your attacks to call it off.'],
-  ['Win','Be the last nation standing.'],
-].map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('');
+const HELP=[
+  ['Tap land','Send troops there. Across water they go by boat. Boats keep to the sea: they cross a river, but do not sail along one.',
+   '点击土地','派兵前往。隔着水时乘船前往。船只走海路：可以横渡河流，但不会沿河航行。'],
+  ['Slider','Share of your troops each tap sends.','滑块','每次点击派出的兵力比例。'],
+  ['Hold on a nation','Ally, break an alliance, or force a boat.','长按一个国家','结盟、解除同盟，或强制乘船进攻。'],
+  ['🏗️','City, defence post, air defence or port: pick one, then tap your land.','🏗️','城市、防御哨所、防空或港口：选一个，然后点击你的领土。'],
+  ['⚓','Port: goes on your coast (the sea or a big lake, not a river). It trades with other nations\' ports for gold while you are at peace, and your boats sail faster.',
+   '⚓','港口：建在你的海岸上（海或大湖，不能是河）。和平时期你可以借它与其他国家的港口通商，获得金币，你的船也会开得更快。'],
+  ['🚀','Missile or nuke: pick one, then tap another nation.','🚀','导弹或核弹：选一个，然后点击另一个国家。'],
+  ['→ ✕','Tap one of your attacks to call it off.','→ ✕','点击你的某次进攻即可撤回。'],
+  ['Win','Be the last nation standing.','获胜','成为最后存活的国家。'],
+];
+// text written into the page itself: [element id, English, Chinese, attribute (else the text)]
+const STATIC=[
+  ['speed','Game speed','游戏速度','aria-label'],['zin','Zoom in','放大','aria-label'],['zout','Zoom out','缩小','aria-label'],
+  ['spec','👁 You are out. Watching the rest of the match.','👁 你已出局，正在观看剩下的对局。'],
+  ['ratio','Attack ratio','进攻比例','aria-label'],['aBld','Build','建造','aria-label'],['aNuke','Missiles','导弹','aria-label'],['menuBtn','Menu','菜单','aria-label'],
+  ['back','▶ Back to game','▶ 返回游戏'],['nm','Your name','你的名字','placeholder'],['nm','Your name','你的名字','aria-label'],
+  ['mkRoom','Create lobby','创建房间'],['solo','Play alone','单人游戏'],['link','Invite link','邀请链接','aria-label'],['copy','Copy invite link','复制邀请链接'],
+  ['nbL','Computer nations','电脑国家'],['nb0','None','无'],['diffL','Difficulty','难度'],
+  ['go','Start','开始'],['play','Play','开始游戏'],['toMp','Multiplayer','多人游戏'],['online','Play online','在线游戏'],['helpBtn','How to play','玩法'],['leave','Leave lobby','离开房间'],
+  ['addr','Server address','服务器地址','aria-label'],['joinGo','Join server','加入服务器','aria-label'],
+  ['pauseT','Paused','已暂停'],['pResume','Resume','继续'],['pRestart','Restart','重新开始'],['pHelp','How to play','玩法'],['pMenu','Main menu','主菜单'],
+  ['helpOk','OK','知道了'],['chartL','Share of the land over the match','对局中各方的领土占比'],
+  ['watch','👁 Watch the rest','👁 观看剩下的对局'],['again','Again','再来一局'],['change','Main menu','主菜单'],
+];
+// put the page into the language on show. What the menus and the match write as they go follows on their next redraw.
+function applyLang(){
+  document.documentElement.lang=L('en','zh-CN');
+  for (const [id,en,zh,attr] of STATIC){ const e=$(id); if (attr) e.setAttribute(attr,L(en,zh)); else e.textContent=L(en,zh); }
+  for (const b of $('diff').children) b.textContent=L(b.dataset.d[0].toUpperCase()+b.dataset.d.slice(1),DIFF_ZH[b.dataset.d]);
+  $('flav').innerHTML=HELP.map(h=>'<dt>'+L(h[0],h[2])+'</dt><dd>'+L(h[1],h[3])+'</dd>').join('');
+  $('toLan').innerHTML=L('On the same Wi-Fi as the server? <b>Switch to the local address</b><small>Smoother than through the internet. If it does not load, go back.</small>',
+                         '和服务器在同一个 Wi-Fi 上？<b>切换到局域网地址</b><small>比通过互联网连接更流畅。如果页面打不开，就返回上一页。</small>');
+  $('langBtn').textContent=L('中文','English'); $('langBtn').lang=L('zh-CN','en');
+  if (LANG==='zh') loadPlaces();
+}
+$('langBtn').addEventListener('click',()=>{ LANG=save.lang=L('zh','en'); persist(); applyLang(); buildMenu(); });
+applyLang();
 document.addEventListener('visibilitychange',()=>{ last=performance.now(); });
 
 /* ---------- network play ----------
@@ -1866,12 +1933,12 @@ function pump(dt){
 }
 async function netStart(m){
   const run=++NET.run;                                             // a newer start (or a rejoin) overrides this one
-  let M; try { M=await loadMap(m.map); } catch(e){ toast('Map did not load'); return; }
+  let M; try { M=await loadMap(m.map); } catch(e){ toast(L('Map did not load','地图加载失败')); return; }
   if (run!==NET.run) return;
   const seat=m.players.findIndex(q=>q.id===NET.id)+1;
   if (seat<1) return;
   ME=seat;
-  newGame(M,m.diff,m.seed,m.bots,m.players.map((q,i)=>clean(q.name)||'Player '+(i+1)));
+  newGame(M,m.diff,m.seed,m.bots,m.players.map((q,i)=>clean(q.name)||L('Player ','玩家 ')+(i+1)));
   G.mp=true; G.phase='play'; fit(); acc=0; armed=0; closePop();
   for (const id of ['menu','end','help','pause']) $(id).classList.add('hidden');
   NET.cur=null; NET.acc=0; NET.go=false; NET.sums={}; NET.ready=true;
@@ -1882,14 +1949,33 @@ function netDrop(){
   if (G && G.mp){ G.phase='over'; for (const id of ['end','pause']) $(id).classList.add('hidden'); buildMenu(); $('menu').classList.remove('hidden'); }
 }
 // the line to the server; reopened whenever it goes quiet, and the server then sends whatever was missed
+// It is one WebSocket, both ways, where the server offers one. If two in a row close before a word comes through
+// (a proxy that will not carry them, say), the page goes back to the older line: Server-Sent Events down, a POST up.
 function netOpen(){
-  const n=NET; if (n.es) n.es.close();
+  const n=NET; if (n.es){ n.es.close(); n.es=null; }
+  if (n.ws){ const w=n.ws; n.ws=null; if (!n.wsOk) n.wsFail++; w.close(); }     // one that never said a word counts as failed
   n.heard=n.opened=performance.now();
-  const es=n.es=new EventSource('mp/events?key='+n.key+'&name='+encodeURIComponent(myName()));
-  es.onmessage=e=>{
-    if (es!==n.es) return;
+  const qs='?key='+n.key+'&name='+encodeURIComponent(myName());
+  if (n.canWS && n.wsFail<2){
+    const u=new URL('mp/ws'+qs,location.href); u.protocol=location.protocol==='https:'?'wss:':'ws:';
+    let ws; try { ws=n.ws=new WebSocket(u.href); } catch(e){ n.wsFail=2; return netOpen(); }
+    n.wsOk=false;
+    ws.onmessage=e=>{ if (ws!==n.ws) return; if (!n.wsOk){ n.wsOk=true; n.wsFail=0; } heard(JSON.parse(e.data)); };
+    // closed before a word: a failure of the WebSocket only if the server is up (else it is a restart, say)
+    ws.onclose=()=>{
+      if (ws!==n.ws) return; n.ws=null; const said=n.wsOk;
+      fetch('mp/ping',{cache:'no-store'}).then(r=>{ if (!said && r.ok) n.wsFail++; }).catch(()=>{})
+        .finally(()=>setTimeout(()=>{ if (!n.ws && !n.es) netOpen(); },1000));
+    };
+    return;
+  }
+  const es=n.es=new EventSource('mp/events'+qs);
+  es.onmessage=e=>{ if (es===n.es) heard(JSON.parse(e.data)); };
+}
+// a message from the server, by either line
+function heard(m){
+    const n=NET;
     n.heard=performance.now();
-    const m=JSON.parse(e.data);
     if (m.t==='hello'){
       n.id=m.id; n.lan=m.lan;
       if (myName()) n.post('mp/name',{id:n.id,name:myName()});
@@ -1904,31 +1990,39 @@ function netOpen(){
       if (d>0 && d<2000){ n.gaps.push(d); if (n.gaps.length>50) n.gaps.shift(); n.hold=holdFor(n.gaps); PF.hold=Math.max(PF.hold,n.hold); }      // a longer silence is the page asleep, not the line
     }
     else if (m.t==='stop') netDrop();
-    else if (m.t==='desync') toast('Devices out of step');
-  };
+    else if (m.t==='desync') toast(L('Devices out of step','设备之间不同步'));
+    else if (m.t==='err') refused(m.code);
+}
+// the server turned a request down: say why
+function refused(code){
+  if (code===409) toast(L('That lobby is full or gone','该房间已满或已关闭'));
+  else toast(L('The server did not accept that. Restart server.py on the laptop.','请求失败。请在笔记本电脑上重启 server.py。'));
 }
 async function netInit(){
+  let canWS=false;
   for (let tries=0;;tries++){
     try {
       const r=await fetch('mp/ping',{cache:'no-store'}); if (!r.ok) return;
       const j=await r.json(); if (!j.landmark) return;
-      if (j.v!==3){ $('lan').classList.remove('hidden'); $('lan').innerHTML='<b>The server on the laptop is an older copy. Close it and run server.py again.</b>'; return; }
+      if (j.v!==3){ $('lan').classList.remove('hidden'); $('lan').innerHTML='<b>'+L('The server on the laptop is an older copy. Close it and run server.py again.','笔记本电脑上运行的是旧版服务器。请关掉它，再重新运行 server.py。')+'</b>'; return; }
+      canWS=!!j.ws && 'WebSocket' in window;       // a server.py from before WebSockets still works, over the older line
       break;
     }
     catch(e){ if (location.protocol==='https:' || tries>20) return; await new Promise(r=>setTimeout(r,1500)); }
   }
   let key=''; try { key=sessionStorage.getItem('landmark.key')||''; } catch(e){}
   if (!key){ key=Math.random().toString(36).slice(2)+Date.now().toString(36); try { sessionStorage.setItem('landmark.key',key); } catch(e){} }
-  NET={es:null,key,id:0,lan:'',rooms:[],room:null,solo:false,want:(new URLSearchParams(location.search).get('room')||'').toUpperCase(),
+  NET={es:null,ws:null,canWS,wsFail:0,key,id:0,lan:'',rooms:[],room:null,solo:false,want:(new URLSearchParams(location.search).get('room')||'').toUpperCase(),
        q:[],cur:null,sub:0,acc:0,ready:false,sums:{},run:0,heard:0,gaps:[],hold:1,go:false,
-       // every request says so if it fails: a server that does not know this device, or an old server still running
+       // a request goes on the WebSocket when it is open, else as a POST. Every request says so if it fails: a server
+       // that does not know this device, or an old server still running
        post(u,b){
+         const ws=this.ws; if (ws && ws.readyState===1){ ws.send(JSON.stringify(Object.assign({w:u.slice(3)},b))); return; }
          fetch(u,{method:'POST',body:JSON.stringify(b)}).then(r=>{
            if (r.ok) return;
-           if (r.status===403){ if (performance.now()-NET.heard>1500 || performance.now()-NET.opened>4000){ toast('Reconnecting…'); netOpen(); } }
-           else if (r.status===409) toast('That lobby is full or gone');
-           else toast('The server did not accept that. Restart server.py on the laptop.');
-         }).catch(()=>toast('No answer from the server'));
+           if (r.status===403){ if (performance.now()-NET.heard>1500 || performance.now()-NET.opened>4000){ toast(L('Reconnecting…','正在重新连接…')); netOpen(); } }
+           else refused(r.status);
+         }).catch(()=>toast(L('No answer from the server','服务器没有响应')));
        },
        send(it){ this.post('mp/act',{id:this.id,it}); }};
   renderMenu(); netOpen();
@@ -1936,6 +2030,9 @@ async function netInit(){
   setInterval(()=>{ if (performance.now()-NET.heard>5000) netOpen(); },1000);
   document.addEventListener('visibilitychange',()=>{ if (!document.hidden && performance.now()-NET.heard>2500) netOpen(); });
 }
+// ?name= comes with a switch to the local address, which keeps its own saved name: take it, then drop it from the address
+{ const p=new URLSearchParams(location.search), nm=clean(p.get('name'));
+  if (nm){ save.name=nm; persist(); p.delete('name'); history.replaceState(null,'',location.pathname+(p.toString()?'?'+p:'')); } }
 buildMenu(); fit(); requestAnimationFrame(frame); netInit();
 { const j=new URLSearchParams(location.search).get('join'); if (j && location.protocol==='https:'){ $('addr').value=j; $('join').dispatchEvent(new Event('submit',{cancelable:true})); } }
 
